@@ -11,8 +11,14 @@ A separate Next.js admin app using the same Supabase project and authentication 
 
 Admin access is restricted to authenticated users whose server-managed Supabase `app_metadata.role` is `admin`. Do not grant this role through user-editable metadata. The app uses the publishable key and the signed-in user's session; it does not expose a service-role key.
 
+The admin app has its own responsive `/login` page with email/password and phone-code sign-in. Phone sign-in requires an appropriately configured Supabase SMS provider and an admin account with a phone number.
+
 Admins can request a password reset from `/forgot-password`. The recovery email returns to `/auth/callback`, where the session is established before the admin chooses a new password.
 
 The Users screen reads from a protected `admin_user_directory` table. Apply the SQL migration in `supabase/migrations` to the shared Supabase project (for example, in the Supabase SQL Editor) to create the table, enable admin-only reads, sync new Auth accounts, and backfill existing accounts. The admin app uses the signed-in session and publishable key; no service-role key is needed.
 
-The dashboard's Total users metric also reads this directory. The other overview metrics and Products and Orders screens still show setup states until their corresponding marketplace tables are connected.
+Run the migrations in filename order. `20261130085000_admin_foundation.sql` adds admin role helpers and the audit log; `20261130090000_admin_vendor_approvals.sql` (needs the marketplace `vendor_profiles` table) adds vendor review through the audited `review_vendor()` function.
+
+The catalog needs the marketplace repo's `20261130100000_catalog_foundation.sql` (categories, products, product images; prices in kobo) first, then this repo's `20261130110000_admin_catalog.sql`, which adds admin read access, `review_product()` and `save_category()`. Vendors can only save drafts or submit for review; only an admin can make a product live. Vendors list products at `/vendor/products` in the marketplace app, which needs the marketplace `20261130120000_product_images_storage.sql` migration (public `product-images` bucket, up to 3 JPG/PNG/WebP images of 1.3 MB each). The Products queue stays empty until a vendor submits one. Admins without an `admin_role` in `app_metadata` are treated as `super_admin`; set `admin_role` to `moderator`, `support` or `finance` to limit a future team member.
+
+The dashboard's registered accounts metric also reads this directory, which includes non-admin buyers, vendors, and other accounts. The directory is read-only. Order, product, and revenue figures and the Products and Orders screens show unconnected states until their corresponding marketplace backends are available.

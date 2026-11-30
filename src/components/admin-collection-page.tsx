@@ -15,11 +15,11 @@ export function AdminCollectionPage({
     <div className="page-content">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">MARKETPLACE / {title.toUpperCase()}</p>
+          <p className="eyebrow">Marketplace / {title}</p>
           <h1>{title}</h1>
           <p className="page-description">{description}</p>
         </div>
-        <span className="date-chip">0 records</span>
+        <span className="date-chip">Not connected</span>
       </div>
       <section className="panel collection-panel">
         <div className="table-scroll">
@@ -32,10 +32,9 @@ export function AdminCollectionPage({
           </table>
         </div>
         <div className="collection-empty">
-          <span className="empty-mark" aria-hidden="true">⌕</span>
-          <h2>No {entity} connected yet</h2>
+          <span className="empty-mark" aria-hidden="true">—</span>
+          <h2>{title} data is not connected yet</h2>
           <p>Connect this screen to your Supabase {entity} table to start managing marketplace data.</p>
-          <span className="schema-hint">Table mapping required</span>
         </div>
       </section>
     </div>

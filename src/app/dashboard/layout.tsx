@@ -1,5 +1,6 @@
 import { AdminShell } from "@/components/admin-shell";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import "./dashboard.css";
 
 export default async function DashboardLayout({
   children,

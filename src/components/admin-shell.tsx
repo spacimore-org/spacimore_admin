@@ -1,5 +1,6 @@
 import { signOutAction } from "@/app/actions";
 import { SidebarNav } from "@/components/sidebar-nav";
+import Link from "next/link";
 
 export function AdminShell({
   children,
@@ -11,11 +12,10 @@ export function AdminShell({
   return (
     <div className="admin-layout">
       <aside className="sidebar">
-        <a className="sidebar-brand" href="/dashboard">
-          <span className="brand-symbol">s</span>
-          <span>spacemore<span className="brand-admin"> / admin</span></span>
-        </a>
-        <p className="sidebar-label">WORKSPACE</p>
+        <Link className="sidebar-brand" href="/dashboard">
+          <span className="brand-symbol">S</span>
+          <span>SpaciMore<span className="brand-admin"> Admin Center</span></span>
+        </Link>
         <SidebarNav />
         <div className="sidebar-bottom">
           <div className="sidebar-user">
@@ -32,8 +32,10 @@ export function AdminShell({
       </aside>
       <main className="main-area">
         <header className="topbar">
-          <span className="topbar-label">SPACEMORE MARKETPLACE</span>
-          <span className="topbar-status"><i /> Supabase connected</span>
+          <div className="topbar-left">
+            <span className="topbar-label">Admin Dashboard</span>
+          </div>
+          <span className="topbar-status">Marketplace administration</span>
         </header>
         {children}
       </main>

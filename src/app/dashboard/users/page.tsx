@@ -22,20 +22,20 @@ export default async function UsersPage() {
     <div className="page-content">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">MARKETPLACE / USERS</p>
-          <h1>Users</h1>
-          <p className="page-description">View and manage customer accounts.</p>
+          <p className="eyebrow">Marketplace / Users</p>
+          <h1>User directory</h1>
+          <p className="page-description">View registered marketplace accounts and their verification status.</p>
         </div>
-        <span className="date-chip">{error ? "Unavailable" : `${users?.length ?? 0} records`}</span>
+        <span className="date-chip">{error ? "Unavailable" : `${users?.length ?? 0} accounts`}</span>
       </div>
       <section className="panel collection-panel">
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Customer</th>
+                <th>Name</th>
                 <th>Email</th>
-                <th>Joined</th>
+                <th>Joined Date</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -44,8 +44,8 @@ export default async function UsersPage() {
                 <tr>
                   <td className="collection-message" colSpan={4} role="alert">
                     {error.code === "PGRST205" || error.code === "42P01"
-                      ? "The user directory is not set up yet. Apply the Supabase migration described in the admin README."
-                      : "Users could not be loaded. Check the admin server logs and try again."}
+                      ? "The user directory is not set up yet. Apply the Supabase migration to get started."
+                      : "Users could not be loaded. Check your connection and try again."}
                   </td>
                 </tr>
               ) : users?.length ? (
@@ -58,7 +58,7 @@ export default async function UsersPage() {
                       <td>{user.email || "—"}</td>
                       <td>{formatJoinedDate(user.created_at)}</td>
                       <td>
-                        <span className={`user-status${user.email_confirmed_at ? " user-status-verified" : ""}`}>
+                        <span className={`user-status${user.email_confirmed_at ? " user-status-verified" : " user-status-pending"}`}>
                           {user.email_confirmed_at ? "Verified" : "Pending"}
                         </span>
                       </td>
@@ -68,7 +68,7 @@ export default async function UsersPage() {
               ) : (
                 <tr>
                   <td className="collection-message" colSpan={4}>
-                    No users have registered yet.
+                    No marketplace accounts found.
                   </td>
                 </tr>
               )}

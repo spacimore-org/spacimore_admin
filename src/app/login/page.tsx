@@ -10,6 +10,7 @@ import {
   type LoginActionState,
   type PhoneOtpActionState,
 } from "@/app/actions";
+import "./admin-login.css";
 
 const initialState: LoginActionState = {};
 const initialPhoneState: PhoneOtpActionState = {};
@@ -152,27 +153,20 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <main className="login-page login-page--split">
+    <main className="admin-login">
       <section className="login-card">
-        <Link className="login-brand" href="/" aria-label="Spacemore Admin home">
-          <span className="brand-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M12 19v-7m0 2c-4.5 0-6-2.5-6-5 3.5 0 6 1.5 6 5Zm0-3c0-3.5 2-5.5 5.5-5.5 0 3.5-1.5 5.5-5.5 5.5Z" />
-            </svg>
-          </span>
-          <span>SpaciMore<span className="brand-admin"> / Control Center</span></span>
-        </Link>
         <div className="login-content">
-          <p className="eyebrow">Your Desired Market Place</p>
           <Image
-            alt=""
+            alt="MarketPlace: Shop, Sell, Grow"
             className="login-welcome-image"
-            height={147}
-            src="/one.png"
-            width={220}
+            height={363}
+            priority
+            src="/marketplace-logo.png"
+            width={480}
           />
-          <h1>Welcome Back<br /></h1>
-          <p className="login-copy">Pick up where you left off.</p>
+          <h1><span>Welcome</span> Back</h1>
+          <p className="login-copy">Sign in to access your admin dashboard</p>
+          <p className="admin-login-label">Admin Login</p>
           <div className="login-method-switch" aria-label="Sign-in method" role="group">
             <button
               aria-pressed={loginMethod === "email"}
@@ -227,17 +221,19 @@ export default function LoginPage() {
           ) : (
             <PhoneLoginForm />
           )}
-          {/* <p className="login-footnote">Access is limited to accounts with the admin role.</p> */}
+          <p className="login-footnote">Access is limited to authorized administrators.</p>
         </div>
-        <p className="login-copyright">© SPACEMORE</p>
+        <p className="login-copyright">© SPACIMORE</p>
       </section>
-      <aside className="login-promo" aria-label="Spacemore">
-        <p className="login-promo-kicker">YOUR MARKETPLACE, AT A GLANCE</p>
+      <aside className="login-promo" aria-label="Marketplace administration">
+        <p className="login-promo-kicker">Your Preferred Marketplace</p>
         <div className="login-promo-copy">
-          <h2>A better view of<br />your marketplace.</h2>
-          <p>Manage products, customers, and orders<br className="desktop-break" /> all in one place.</p>
+          <h2>Manage, support and<br />grow together.</h2>
         </div>
-        <p className="login-promo-footer">BUILT FOR BETTER COMMERCE <span>01 — 01</span></p>
+        <div aria-hidden="true" className="admin-login-art">
+          <span className="admin-login-orbit admin-login-orbit-one" />
+          <span className="admin-login-orbit admin-login-orbit-two" />
+        </div>
       </aside>
     </main>
   );
