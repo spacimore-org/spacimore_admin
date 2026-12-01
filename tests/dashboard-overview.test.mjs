@@ -9,16 +9,27 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function setup({ count = 4, error = null } = {}) {
+function setup({
+  count = 4,
+  error = null,
+  canReadUsers = true,
+  orderCount = 7,
+  ordersError = null,
+  canReadOrders = true,
+} = {}) {
   const calls = [];
   const jsx = (type, props) => ({ type, props });
   const modules = {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "next/link": { default: "Link" },
+    "@/lib/auth/permissions": {
+      can: (_user, permission) => permission === "users.read" ? canReadUsers : permission === "orders.read" && canReadOrders,
+    },
+    "@/lib/auth/require-admin": { requireAdmin: async () => ({ app_metadata: {} }) },
     "@/lib/supabase/server": { createClient: async () => ({
       from: (table) => ({ select: async (columns, options) => {
         calls.push({ table, columns, options });
-        return { count, error };
+        return { count: table === "orders" ? orderCount : count, error: table === "orders" ? ordersError : error };
       } }),
     }) },
   };
@@ -40,14 +51,25 @@ function nodes(node) {
 test("overview displays the actual registered account count and truthful unconnected states", async () => {
   const { page, calls } = setup({ count: 4 });
   const all = nodes(await page());
-  assert.equal(calls[0].table, "admin_user_directory");
-  assert.equal(calls[0].options.count, "exact");
+  assert.ok(calls.some((call) => call.table === "admin_user_directory" && call.options.count === "exact"));
+  assert.ok(calls.some((call) => call.table === "orders" && call.options.count === "exact"));
   assert.ok(all.some((node) => node.props?.className === "metric-value" && node.props.children === "4"));
+  assert.ok(all.some((node) => node.props?.className === "metric-value" && node.props.children === "7"));
   assert.ok(all.some((node) => node.props?.className === "status-available" && node.props.children === "Available"));
-  assert.equal(all.filter((node) => node.props?.className === "status-unavailable").length, 3);
+  assert.equal(all.filter((node) => node.props?.className === "status-unavailable").length, 2);
   for (const href of ["/dashboard/users", "/dashboard/orders", "/dashboard/products"]) {
     assert.ok(all.some((node) => node.type === "Link" && node.props.href === href));
   }
+});
+
+test("staff without user-directory permission do not query or link to account data", async () => {
+  const { page, calls, errors } = setup({ canReadUsers: false });
+  const all = nodes(await page());
+  assert.equal(calls.some((call) => call.table === "admin_user_directory"), false);
+  assert.equal(calls.some((call) => call.table === "orders"), true);
+  assert.ok(all.some((node) => node.props?.className === "metric-note" && node.props.children === "Restricted to support and administrators"));
+  assert.equal(all.some((node) => node.type === "Link" && node.props.href === "/dashboard/users"), false);
+  assert.equal(errors.length, 0);
 });
 
 test("failed or missing counts are not reported as zero or available", async () => {
@@ -55,8 +77,8 @@ test("failed or missing counts are not reported as zero or available", async () 
     const { page, errors } = setup(config);
     const all = nodes(await page());
     assert.ok(all.some((node) => node.props?.className === "metric-note" && node.props.children === "User directory unavailable"));
-    assert.equal(all.filter((node) => node.props?.className === "metric-value" && node.props.children === "—").length, 4);
-    assert.equal(all.some((node) => node.props?.className === "status-available"), false);
+    assert.equal(all.filter((node) => node.props?.className === "metric-value" && node.props.children === "—").length, 3);
+    assert.equal(all.filter((node) => node.props?.className === "status-unavailable").length, 3);
     assert.equal(errors.length, config.error ? 1 : 0);
   }
 });

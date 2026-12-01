@@ -382,6 +382,38 @@
 .product-status-rejected { background: #fde2e2; color: #a12727; }
 .product-status-draft, .product-status-archived { background: #ece9f7; color: #4b3b8f; }
 .user-status[class*="product-status-"] { text-transform: capitalize; }
+.order-search { display: grid; gap: 7px; margin: 0 0 16px; max-width: 520px; }
+.order-search label { color: #514960; font-size: 12px; font-weight: 600; }
+.order-search > div { display: flex; gap: 8px; }
+.order-search input { background: #fff; border: 1px solid #ddd6f3; border-radius: 8px; flex: 1; min-width: 0; padding: 10px 12px; }
+.order-search button { background: #5b3fd0; border: 0; border-radius: 8px; color: #fff; cursor: pointer; font-weight: 600; padding: 0 16px; }
+.order-customer-email { color: #716b7d; display: block; font-size: 11px; margin-top: 3px; }
+.order-status-pending { background: #fff4d6; color: #8a5a00; }
+.order-status-paid, .order-status-delivered { background: #dcf7e6; color: #17653a; }
+.order-status-processing, .order-status-shipped { background: #e6efff; color: #2857a4; }
+.order-status-cancelled, .order-status-refunded { background: #fde2e2; color: #a12727; }
+.user-status[class*="order-status-"] { text-transform: capitalize; }
+.order-queue-note { color: #716b7d; font-size: 12px; margin: 14px 0 0; }
+.order-detail-heading code { font-size: 0.72em; }
+.order-follow-up { align-items: start; border-left: 4px solid #e5a528; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; margin-bottom: 16px; padding: 18px 20px; }
+.order-follow-up .eyebrow { margin: 0 0 6px; }
+.order-follow-up h2 { font-size: 16px; margin: 0; }
+.order-follow-up > p { color: #716b7d; font-size: 12px; margin: 4px 0 0; max-width: 380px; }
+.order-detail-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); }
+.order-detail-panel { min-width: 0; padding: 20px; }
+.order-detail-panel h2, .order-record-panel h2 { font-size: 16px; margin: 0 0 16px; }
+.order-detail-list { display: grid; gap: 12px; margin: 0; }
+.order-detail-list > div { display: grid; gap: 5px; }
+.order-detail-list dt { color: #716b7d; font-size: 11px; }
+.order-detail-list dd { margin: 0; overflow-wrap: anywhere; }
+.order-record-panel { margin-top: 16px; padding: 20px; }
+.order-record-list { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.order-status-attention { background: #fff4d6; color: #8a5a00; }
+.order-detail-panel table { min-width: 590px; }
+@media (max-width: 768px) {
+  .order-detail-grid { grid-template-columns: 1fr; }
+  .order-follow-up { display: block; }
+}
 .product-review-form { display: grid; gap: 8px; min-width: 220px; }
 .product-review-form .vendor-review-actions { margin-top: 0; }
 .category-list { display: grid; gap: 12px; list-style: none; padding: 0; }

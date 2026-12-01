@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export const adminRoles = ["super_admin", "moderator", "support", "finance"] as const;
+export const adminRoles = ["super_admin", "moderator", "support", "finance", "operations"] as const;
 export type AdminRole = (typeof adminRoles)[number];
 
 export const permissions = {
@@ -10,6 +10,7 @@ export const permissions = {
   "users.read": ["super_admin", "support"],
   "products.read": ["super_admin", "moderator", "support"],
   "products.review": ["super_admin", "moderator"],
+  "orders.read": ["super_admin", "support", "operations"],
   "categories.manage": ["super_admin", "moderator"],
   "audit.read": ["super_admin"],
 } as const satisfies Record<string, readonly AdminRole[]>;

@@ -2,34 +2,43 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { Permission } from "@/lib/auth/permissions";
 
 const items = [
-  { href: "/dashboard", label: "Overview", glyph: "▦" },
-  { href: "/dashboard/orders", label: "Orders", glyph: "▤" },
-  { href: "/dashboard/products", label: "Products", glyph: "◇" },
-  { href: "/dashboard/vendors", label: "Vendor approvals", glyph: "✓" },
-  { href: "/dashboard/users", label: "User directory", glyph: "◎" },
-  { href: "/dashboard/audit", label: "Audit log", glyph: "☰" },
+  { href: "/dashboard", label: "Overview", glyph: "▦", group: "Workspace" },
+  { href: "/dashboard/orders", label: "Orders", glyph: "▤", group: "Operations", permission: "orders.read" },
+  { href: "/dashboard/vendors", label: "Vendor approvals", glyph: "✓", group: "Operations", permission: "vendors.read" },
+  { href: "/dashboard/products", label: "Products", glyph: "◇", group: "Operations", permission: "products.read" },
+  { href: "/dashboard/users", label: "User directory", glyph: "◎", group: "Administration", permission: "users.read" },
+  { href: "/dashboard/categories", label: "Categories", glyph: "◇", group: "Administration", permission: "categories.manage" },
+  { href: "/dashboard/audit", label: "Audit log", glyph: "☰", group: "Administration", permission: "audit.read" },
 ];
 
-export function SidebarNav() {
+export function SidebarNav({ allowedPermissions }: { allowedPermissions: readonly Permission[] }) {
   const pathname = usePathname();
+  const visibleItems = items.filter((item) => {
+    if (!("permission" in item)) return true;
+    return allowedPermissions.includes(item.permission as Permission);
+  });
 
   return (
     <nav className="sidebar-nav" aria-label="Admin navigation">
-      <p className="sidebar-label">Marketplace</p>
-      {items.map((item) => {
+      {visibleItems.map((item, index) => {
         const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
         return (
-          <Link
-            aria-current={active ? "page" : undefined}
-            className={`sidebar-link${active ? " active" : ""}`}
-            href={item.href}
-            key={item.href}
-          >
-            <span className="nav-glyph" aria-hidden="true">{item.glyph}</span>
-            {item.label}
-          </Link>
+          <div key={item.href}>
+            {(index === 0 || visibleItems[index - 1].group !== item.group) && (
+              <p className="sidebar-label">{item.group}</p>
+            )}
+            <Link
+              aria-current={active ? "page" : undefined}
+              className={`sidebar-link${active ? " active" : ""}`}
+              href={item.href}
+            >
+              <span className="nav-glyph" aria-hidden="true">{item.glyph}</span>
+              {item.label}
+            </Link>
+          </div>
         );
       })}
     </nav>

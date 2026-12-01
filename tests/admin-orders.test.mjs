@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("operations staff can read orders but do not inherit unrelated admin permissions", () => {
+  const permissions = read("src/lib/auth/permissions.ts");
+  assert.match(permissions, /"operations"/);
+  assert.match(permissions, /"orders\.read": \["super_admin", "support", "operations"\]/);
+  assert.doesNotMatch(permissions, /"users\.read": \[[^\]]*"operations"/);
+  assert.match(read("src/lib/auth/require-admin.ts"), /!getAdminRole\(data\.user\)/);
+});
+
+test("order access is read-only and restricted to approved staff roles", () => {
+  const migration = read("supabase/migrations/20261201000000_admin_order_access.sql");
+  assert.match(migration, /admin_has_role\('super_admin', 'support', 'operations'\)/);
+  assert.match(migration, /id in \(select marketplace_orders\.buyer_id from public\.orders as marketplace_orders\)/);
+  assert.doesNotMatch(migration, /grant (insert|update|delete)/i);
+
+  const page = read("src/app/dashboard/orders/page.tsx");
+  assert.match(page, /requirePermission\("orders\.read"\)/);
+  assert.match(page, /\.limit\(100\)/);
+  assert.match(page, /order-queue-note/);
+  assert.match(page, /value: "attention", label: "Follow-up"/);
+  assert.match(page, /ordersQuery\.in\("status", \["pending", "paid", "cancelled", "refunded"\]\)/);
+  assert.match(page, /dashboard\/orders\/\$\{order\.id\}/);
+  assert.doesNotMatch(page, /\.(insert|update|delete)\(/);
+
+  const detail = read("src/app/dashboard/orders/[id]/page.tsx");
+  assert.match(detail, /requirePermission\("orders\.read"\)/);
+  assert.match(detail, /uuidPattern\.test\(id\)/);
+  assert.match(detail, /getNextCheck\(order\.status\)/);
+  assert.match(detail, /No recognized delivery-address fields are recorded/);
+  assert.doesNotMatch(detail, /\.(insert|update|delete)\(/);
+
+  assert.match(read("src/app/dashboard/users/page.tsx"), /requirePermission\("users\.read"\)/);
+  assert.match(read("src/app/dashboard/page.tsx"), /can\(user, "users\.read"\)/);
+});
+
+test("operations links are permission-filtered in the staff navigation", () => {
+  const navigation = read("src/components/sidebar-nav.tsx");
+  const layout = read("src/app/dashboard/layout.tsx");
+  assert.match(navigation, /group: "Operations"/);
+  assert.match(navigation, /allowedPermissions\.includes\(item\.permission as Permission\)/);
+  assert.match(layout, /can\(user, permission as Permission\)/);
+});

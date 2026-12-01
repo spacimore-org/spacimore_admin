@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 function formatJoinedDate(value: string) {
@@ -8,6 +9,7 @@ function formatJoinedDate(value: string) {
 }
 
 export default async function UsersPage() {
+  await requirePermission("users.read");
   const supabase = await createClient();
   const { data: users, error } = await supabase
     .from("admin_user_directory")

@@ -1,13 +1,16 @@
 import { signOutAction } from "@/app/actions";
 import { SidebarNav } from "@/components/sidebar-nav";
+import type { Permission } from "@/lib/auth/permissions";
 import Link from "next/link";
 
 export function AdminShell({
   children,
   email,
+  allowedPermissions,
 }: Readonly<{
   children: React.ReactNode;
   email: string;
+  allowedPermissions: readonly Permission[];
 }>) {
   return (
     <div className="admin-layout">
@@ -16,7 +19,7 @@ export function AdminShell({
           <span className="brand-symbol">S</span>
           <span>SpaciMore<span className="brand-admin"> Admin Center</span></span>
         </Link>
-        <SidebarNav />
+        <SidebarNav allowedPermissions={allowedPermissions} />
         <div className="sidebar-bottom">
           <div className="sidebar-user">
             <span className="user-avatar">{email.slice(0, 1).toUpperCase() || "A"}</span>

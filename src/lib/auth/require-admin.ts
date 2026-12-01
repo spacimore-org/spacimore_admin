@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getAdminRole } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 export async function requireAdmin() {
@@ -13,7 +14,7 @@ export async function requireAdmin() {
     redirect("/login");
   }
 
-  if (data.user.app_metadata.role !== "admin") {
+  if (data.user.app_metadata.role !== "admin" || !getAdminRole(data.user)) {
     redirect("/access-denied");
   }
 
