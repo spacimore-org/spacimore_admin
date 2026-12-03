@@ -393,6 +393,12 @@
 .order-status-processing, .order-status-shipped { background: #e6efff; color: #2857a4; }
 .order-status-cancelled, .order-status-refunded { background: #fde2e2; color: #a12727; }
 .user-status[class*="order-status-"] { text-transform: capitalize; }
+.payment-status-pending { background: #fff4d6; color: #8a5a00; }
+.payment-status-paid { background: #dcf7e6; color: #17653a; }
+.payment-status-failed { background: #fde2e2; color: #a12727; }
+.user-status[class*="payment-status-"] { text-transform: capitalize; }
+.order-fulfillment-attention { background: #fffaf0; }
+.order-fulfillment-attention td:first-child { border-left: 3px solid #e5a528; }
 .order-queue-note { color: #716b7d; font-size: 12px; margin: 14px 0 0; }
 .order-detail-heading code { font-size: 0.72em; }
 .order-follow-up { align-items: start; border-left: 4px solid #e5a528; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; margin-bottom: 16px; padding: 18px 20px; }
@@ -423,3 +429,102 @@
 
 .product-thumbs { display: flex; gap: 4px; }
 .product-thumbs img { background: #ece9f7; border-radius: 6px; height: 44px; object-fit: cover; width: 44px; }
+
+.workspace-links { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.workspace-links .overview-link { font-size: 0.875rem; }
+
+.finance-notes { list-style: disc; list-style-position: inside; padding-left: 0; }
+.finance-notes li { color: #716b7d; font-size: 0.875rem; margin-bottom: 8px; }
+.finance-notes code { background: #ece9f7; border-radius: 3px; font-family: monospace; padding: 2px 4px; }
+
+.filter-section { background: #fff; border-radius: 8px; margin-bottom: 20px; padding: 16px; }
+.filter-group { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 12px; }
+.filter-group > div { display: grid; gap: 6px; }
+.filter-group label { color: #514960; font-size: 12px; font-weight: 600; }
+.filter-group input, .filter-group select { background: #fff; border: 1px solid #ddd6f3; border-radius: 6px; font: inherit; padding: 8px 10px; }
+.filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-primary, .btn-secondary { border: 0; border-radius: 6px; cursor: pointer; font-weight: 600; padding: 8px 16px; }
+.btn-primary { background: #5b3fd0; color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #4a2fb8; }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-secondary { background: #ece9f7; color: #4b3b8f; }
+.btn-secondary:hover:not(:disabled) { background: #ddd6f3; }
+.btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.error-message { background: #fde2e2; border-left: 4px solid #a12727; border-radius: 4px; color: #a12727; margin-bottom: 16px; padding: 12px 14px; }
+
+.vendor-type { text-transform: capitalize; }
+.vendor-type-individual { background: #e6efff; color: #2857a4; }
+.vendor-type-business { background: #dcf7e6; color: #17653a; }
+
+.fulfillment-status-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 24px; }
+.status-card { background: #fff; border: 1px solid #e8e5ee; border-radius: 8px; padding: 16px; text-align: center; }
+.status-card h3 { font-size: 0.875rem; margin: 0 0 8px; color: #514960; }
+.status-count { font-size: 2rem; font-weight: 700; margin: 0 0 4px; color: #211b2e; }
+.status-note { margin: 0; color: #716b7d; font-size: 0.75rem; }
+.status-card.attention { border-color: #ffc87d; background: #fffbf5; }
+.status-card.attention .status-count { color: #e5a528; }
+
+.info-panel { background: #fff; padding: 20px; border-radius: 8px; }
+.fulfillment-notes { list-style: disc; list-style-position: inside; padding-left: 0; margin: 0; }
+.fulfillment-notes li { color: #716b7d; font-size: 0.875rem; margin-bottom: 8px; }
+
+.order-shipment-entry { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; margin-bottom: 16px; padding: 18px 20px; }
+.order-shipment-entry h2 { font-size: 16px; margin: 0 0 5px; }
+.order-shipment-entry p { color: #716b7d; font-size: 0.875rem; margin: 0; }
+.shipment-filter-form { align-items: end; background: #fff; border: 1px solid #e8e5ee; border-radius: 8px; display: grid; gap: 12px; grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(150px, 1fr)) auto; margin-bottom: 16px; padding: 16px; }
+.shipment-filter-form label, .shipment-action-form label { color: #514960; display: grid; font-size: 12px; font-weight: 600; gap: 6px; }
+.shipment-filter-form input, .shipment-filter-form select, .shipment-action-form input, .shipment-action-form select, .shipment-action-form textarea, .shipment-partner-create input, .shipment-partner-create select, .shipment-partner-create textarea, .collection-panel table input, .collection-panel table select, .collection-panel table textarea { background: #fff; border: 1px solid #ddd6f3; border-radius: 6px; color: #211b2e; font: inherit; min-width: 0; padding: 9px 10px; }
+.shipment-filter-form button { min-height: 38px; }
+.shipment-pagination { align-items: center; border-top: 1px solid #e8e5ee; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 14px 18px; }
+.shipment-pagination p { color: #716b7d; font-size: 12px; margin: 0; }
+.shipment-pagination > div { display: flex; gap: 8px; }
+.shipment-subtext { color: #716b7d; display: block; font-size: 11px; margin-top: 3px; text-transform: capitalize; }
+.shipment-status-awaiting_vendor, .shipment-status-ready_for_pickup { background: #fff4d6; color: #8a5a00; }
+.shipment-status-assigned, .shipment-status-picked_up, .shipment-status-in_transit { background: #e6efff; color: #2857a4; }
+.shipment-status-delivered { background: #dcf7e6; color: #17653a; }
+.shipment-status-delivery_failed, .shipment-status-returned { background: #fde2e2; color: #a12727; }
+.user-status[class*="shipment-status-"] { text-transform: capitalize; }
+.shipment-notice { background: #dcf7e6; border-left: 4px solid #17653a; border-radius: 4px; color: #17653a; margin-bottom: 16px; padding: 12px 14px; }
+.shipment-plan-card { margin-bottom: 16px; padding: 20px; }
+.shipment-plan-card h2 { font-size: 16px; margin: 0 0 12px; }
+.shipment-plan-card h2 code { font-size: 0.9em; }
+.shipment-plan-meta { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; }
+.shipment-plan-meta dt { color: #716b7d; font-size: 11px; }
+.shipment-plan-meta dd { margin: 4px 0 0; text-transform: capitalize; }
+.shipment-plan-heading { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.shipment-plan-heading h2 { margin: 0 0 5px; }
+.shipment-plan-heading p { color: #716b7d; font-size: 12px; margin: 0; text-transform: capitalize; }
+.shipment-plan-items { display: grid; gap: 6px; margin: 14px 0 0; padding-left: 20px; }
+.shipment-create-form { display: grid; gap: 14px; }
+.shipment-create-form fieldset { border: 1px solid #e8e5ee; min-width: 0; }
+.shipment-create-form legend { color: #514960; font-size: 13px; font-weight: 700; padding: 0 6px; }
+.shipment-existing-plan { display: none; }
+.shipment-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.shipment-action-form { display: grid; gap: 12px; }
+.shipment-action-form textarea { resize: vertical; }
+.shipment-detail-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.shipment-detail-panel { min-width: 0; padding: 20px; }
+.shipment-detail-panel h2 { font-size: 16px; margin: 0 0 16px; }
+.shipment-detail-panel h3 { font-size: 13px; margin: 18px 0 8px; }
+.shipment-detail-panel h3:first-of-type { margin-top: 0; }
+.shipment-detail-wide { grid-column: 1 / -1; }
+.shipment-history-panel { margin-top: 16px; }
+.shipment-history { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.shipment-history li { border-left: 2px solid #ddd6f3; padding: 0 0 12px 14px; }
+.shipment-history li p { margin: 8px 0 4px; }
+.shipment-history li small { color: #716b7d; font-size: 11px; }
+.shipment-partner-create { margin-bottom: 16px; }
+.shipment-partner-create .shipment-action-form > button { justify-self: start; }
+.collection-panel table input, .collection-panel table select, .collection-panel table textarea { font-size: 12px; max-width: 210px; width: 100%; }
+@media (max-width: 920px) {
+  .shipment-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shipment-detail-grid { grid-template-columns: 1fr; }
+  .shipment-detail-wide { grid-column: auto; }
+}
+@media (max-width: 560px) {
+  .shipment-filter-form { grid-template-columns: 1fr; }
+  .shipment-filter-form button { width: 100%; }
+  .shipment-pagination { align-items: flex-start; flex-direction: column; }
+  .shipment-pagination > div { width: 100%; }
+}

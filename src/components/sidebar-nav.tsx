@@ -6,6 +6,11 @@ import type { Permission } from "@/lib/auth/permissions";
 
 const items = [
   { href: "/dashboard", label: "Overview", glyph: "▦", group: "Workspace" },
+  { href: "/dashboard/finance", label: "Finance", glyph: "💰", group: "Operations", permission: "finance.read" },
+  { href: "/dashboard/vendor-earnings", label: "Vendor earnings", glyph: "📊", group: "Operations", permission: "vendor_earnings.read" },
+  { href: "/dashboard/fulfillment", label: "Fulfillment", glyph: "📦", group: "Operations", permission: "orders.read" },
+  { href: "/dashboard/shipments", label: "Shipments", glyph: "🚚", group: "Operations", permission: "shipments.read" },
+  { href: "/dashboard/delivery-partners", label: "Delivery partners", glyph: "🏢", group: "Operations", permission: "delivery_partners.manage" },
   { href: "/dashboard/orders", label: "Orders", glyph: "▤", group: "Operations", permission: "orders.read" },
   { href: "/dashboard/vendors", label: "Vendor approvals", glyph: "✓", group: "Operations", permission: "vendors.read" },
   { href: "/dashboard/products", label: "Products", glyph: "◇", group: "Operations", permission: "products.read" },

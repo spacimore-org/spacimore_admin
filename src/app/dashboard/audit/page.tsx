@@ -1,6 +1,28 @@
 import { requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+type SafeAuditDetails = {
+  previous_status?: string;
+  status?: string;
+  is_active?: boolean;
+  delivery_method?: string;
+};
+
+function isSafeAuditDetails(value: unknown): value is SafeAuditDetails {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function auditSummary(value: unknown) {
+  if (!isSafeAuditDetails(value)) return "—";
+  const summaries = [
+    typeof value.previous_status === "string" ? `Previous status: ${value.previous_status}` : null,
+    typeof value.status === "string" ? `Status: ${value.status}` : null,
+    typeof value.is_active === "boolean" ? `Active: ${value.is_active ? "yes" : "no"}` : null,
+    typeof value.delivery_method === "string" ? `Delivery: ${value.delivery_method}` : null,
+  ].filter((summary): summary is string => summary !== null);
+  return summaries.join(" · ") || "—";
+}
+
 export default async function AuditLogPage() {
   await requirePermission("audit.read");
   const supabase = await createClient();
@@ -25,7 +47,7 @@ export default async function AuditLogPage() {
         <div className="table-scroll">
           <table>
             <thead>
-              <tr><th>When (UTC)</th><th>Admin</th><th>Action</th><th>Entity</th><th>Note</th></tr>
+              <tr><th>When (UTC)</th><th>Admin</th><th>Action</th><th>Entity</th><th>Summary</th></tr>
             </thead>
             <tbody>
               {error ? (
@@ -38,7 +60,7 @@ export default async function AuditLogPage() {
                   <td>{entry.actor_email ?? "Unknown"}</td>
                   <td>{entry.action}</td>
                   <td>{entry.entity_type}{entry.entity_id ? ` · ${entry.entity_id.slice(0, 8)}` : ""}</td>
-                  <td>{typeof entry.details?.note === "string" ? entry.details.note : "—"}</td>
+                  <td>{auditSummary(entry.details)}</td>
                 </tr>
               )) : (
                 <tr><td className="collection-message" colSpan={5}>No admin actions recorded yet.</td></tr>

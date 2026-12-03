@@ -11,6 +11,12 @@ export const permissions = {
   "products.read": ["super_admin", "moderator", "support"],
   "products.review": ["super_admin", "moderator"],
   "orders.read": ["super_admin", "support", "operations"],
+  "finance.read": ["super_admin", "finance"],
+  "vendor_earnings.read": ["super_admin", "finance"],
+  "shipments.read": ["super_admin", "support", "operations"],
+  "shipments.manage": ["super_admin", "operations"],
+  "shipments.address.read": ["super_admin", "operations"],
+  "delivery_partners.manage": ["super_admin", "operations"],
   "categories.manage": ["super_admin", "moderator"],
   "audit.read": ["super_admin"],
 } as const satisfies Record<string, readonly AdminRole[]>;

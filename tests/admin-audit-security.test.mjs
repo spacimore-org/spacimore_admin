@@ -69,8 +69,9 @@ test("existing metadata is scrubbed and the audit page renders only safe fields"
 
   assert.match(migration, /set details = sanitized\.safe_details/);
   assert.doesNotMatch(migration, /jsonb_build_object\('note'/);
-  assert.match(page, /entry\.details\?\.previous_status/);
-  assert.match(page, /entry\.details\?\.is_active/);
+  assert.match(page, /value\.previous_status/);
+  assert.match(page, /value\.is_active/);
+  assert.match(page, /auditSummary\(entry\.details\)/);
   assert.doesNotMatch(page, /entry\.details\?\.note/);
   assert.match(approvals, /perform public\.record_admin_action/);
   assert.match(catalog, /perform public\.record_admin_action/g);

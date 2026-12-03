@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requirePermission } from "@/lib/auth/permissions";
+import { can, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,14 +63,14 @@ export default async function OrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requirePermission("orders.read");
+  const admin = await requirePermission("orders.read");
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
 
   const supabase = await createClient();
   const { data: order, error } = await supabase
     .from("orders")
-    .select("id, buyer_id, status, subtotal_kobo, commission_kobo, total_kobo, currency, delivery_address, paystack_reference, paid_at, created_at, updated_at, order_items(id, product_name, product_id, vendor_id, unit_price_kobo, quantity, line_total_kobo, vendor_subtotal_kobo, commission_kobo)")
+    .select("id, buyer_id, status, payment_status, stock_conflict, subtotal_kobo, commission_kobo, total_kobo, currency, delivery_address, paystack_reference, paid_at, created_at, updated_at, order_items(id, product_name, product_id, vendor_id, unit_price_kobo, quantity, line_total_kobo, vendor_subtotal_kobo, commission_kobo)")
     .eq("id", id)
     .maybeSingle();
 
@@ -123,6 +123,24 @@ export default async function OrderDetailPage({
         </div>
         <p>Guidance is based only on the current recorded status; payment, fulfillment and refund events are not independently verified here.</p>
       </section>
+
+      {can(admin, "shipments.manage") && order.payment_status === "paid" ? (
+        <section aria-labelledby="order-shipments-title" className="panel order-shipment-entry">
+          <div>
+            <h2 id="order-shipments-title">Vendor shipments</h2>
+            <p>
+              {order.stock_conflict
+                ? "This paid order has a stock conflict. Resolve it before creating shipments."
+                : "Create one shipment per vendor while keeping this parent order intact."}
+            </p>
+          </div>
+          {!order.stock_conflict ? (
+            <Link className="btn-primary" href={`/dashboard/shipments/create?order_id=${order.id}`}>
+              Configure shipments
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="order-detail-grid">
         <section aria-labelledby="order-items-title" className="panel order-detail-panel">

@@ -9,6 +9,8 @@ test("operations staff can read orders but do not inherit unrelated admin permis
   assert.match(permissions, /"operations"/);
   assert.match(permissions, /"orders\.read": \["super_admin", "support", "operations"\]/);
   assert.doesNotMatch(permissions, /"users\.read": \[[^\]]*"operations"/);
+  assert.match(permissions, /"finance\.read": \["super_admin", "finance"\]/);
+  assert.match(permissions, /"vendor_earnings\.read": \["super_admin", "finance"\]/);
   assert.match(read("src/lib/auth/require-admin.ts"), /!getAdminRole\(data\.user\)/);
 });
 
@@ -20,10 +22,15 @@ test("order access is read-only and restricted to approved staff roles", () => {
 
   const page = read("src/app/dashboard/orders/page.tsx");
   assert.match(page, /requirePermission\("orders\.read"\)/);
-  assert.match(page, /\.limit\(100\)/);
+  assert.match(page, /const pageSize = 25/);
+  assert.match(page, /\.range\(\(pageNumber - 1\) \* pageSize, pageNumber \* pageSize - 1\)/);
   assert.match(page, /order-queue-note/);
-  assert.match(page, /value: "attention", label: "Follow-up"/);
-  assert.match(page, /ordersQuery\.in\("status", \["pending", "paid", "cancelled", "refunded"\]\)/);
+  assert.match(page, /const orderStatuses = \["pending", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"\]/);
+  assert.match(page, /const paymentStatuses = \["pending", "paid", "failed"\]/);
+  assert.match(page, /query = query\.eq\("status", activeStatus\)/);
+  assert.match(page, /query = query\.eq\("payment_status", activePayment\)/);
+  assert.match(page, /isFulfillmentAttention\(order\)/);
+  assert.match(page, /Search order reference or customer email/);
   assert.match(page, /dashboard\/orders\/\$\{order\.id\}/);
   assert.doesNotMatch(page, /\.(insert|update|delete)\(/);
 
@@ -35,7 +42,8 @@ test("order access is read-only and restricted to approved staff roles", () => {
   assert.doesNotMatch(detail, /\.(insert|update|delete)\(/);
 
   assert.match(read("src/app/dashboard/users/page.tsx"), /requirePermission\("users\.read"\)/);
-  assert.match(read("src/app/dashboard/page.tsx"), /can\(user, "users\.read"\)/);
+  assert.match(read("src/app/dashboard/page.tsx"), /can\(user, "orders\.read"\)/);
+  assert.match(read("src/app/dashboard/page.tsx"), /can\(user, "shipments\.read"\)/);
 });
 
 test("operations links are permission-filtered in the staff navigation", () => {
