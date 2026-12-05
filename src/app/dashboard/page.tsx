@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can } from "@/lib/auth/permissions";
+import { hasPermission } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { getPaidFinancialTotals } from "@/lib/admin-finance";
 import { createClient } from "@/lib/supabase/server";
@@ -25,13 +25,22 @@ function formatDate(value: string) {
 }
 
 export default async function DashboardPage() {
-  const user = await requireAdmin();
-  const canReadOrders = can(user, "orders.read");
-  const canReadFinance = can(user, "finance.read");
-  const canReadVendorEarnings = can(user, "vendor_earnings.read");
-  const canReadVendors = can(user, "vendors.read");
-  const canReadProducts = can(user, "products.read");
-  const canReadShipments = can(user, "shipments.read");
+  await requireAdmin();
+  const [
+    canReadOrders,
+    canReadFinance,
+    canReadVendorEarnings,
+    canReadVendors,
+    canReadProducts,
+    canReadShipments,
+  ] = await Promise.all([
+    hasPermission("orders.read"),
+    hasPermission("finance.read"),
+    hasPermission("vendor_earnings.read"),
+    hasPermission("vendors.read"),
+    hasPermission("products.read"),
+    hasPermission("shipments.read"),
+  ]);
   const supabase = await createClient();
 
   const [

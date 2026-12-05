@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthFlowShell } from "@/components/auth-flow-shell";
 import { UpdatePasswordForm } from "@/components/password-reset-forms";
+import { getActiveStaffRole } from "@/lib/auth/authorization";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function UpdatePasswordPage() {
@@ -26,7 +27,10 @@ export default async function UpdatePasswordPage() {
     );
   }
 
-  if (data.user.app_metadata.role !== "admin") {
+  const role = await getActiveStaffRole(async () => await supabase.rpc("admin_get_current_staff_role"));
+  if (!role) {
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) console.error("Unable to sign out an unauthorized staff session.", signOutError);
     redirect("/access-denied");
   }
 

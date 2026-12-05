@@ -34,7 +34,7 @@ test("overview applies server-side permissions and reports unavailable metrics h
     "products.read",
     "shipments.read",
   ]) {
-    assert.match(page, new RegExp(`can\\(user, "${permission.replace(".", "\\.")}"\\)`));
+    assert.match(page, new RegExp(`hasPermission\\("${permission.replace(".", "\\.")}"\\)`));
   }
   assert.match(page, /!canReadFinance \|\| financeResult\.error \|\| !financialTotals \? "—"/);
   assert.match(page, /!canReadVendorEarnings \|\| financeResult\.error \|\| !financialTotals \? "—"/);

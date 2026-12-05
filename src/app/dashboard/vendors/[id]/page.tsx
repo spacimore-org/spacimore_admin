@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VendorReviewForm } from "@/components/vendor-review-form";
-import { can, requirePermission } from "@/lib/auth/permissions";
+import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,7 +23,8 @@ export default async function VendorReviewPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ reviewed?: string }>;
 }) {
-  const admin = await requirePermission("vendors.read");
+  await requirePermission("vendors.read");
+  const canReview = await hasPermission("vendors.review");
   const [{ id }, { reviewed }] = await Promise.all([params, searchParams]);
   if (!uuidPattern.test(id)) notFound();
 
@@ -81,7 +82,7 @@ export default async function VendorReviewPage({
             </ul>
           ) : <p className="page-description">No documents were submitted.</p>}
           <p className="vendor-document-note">Document links expire after five minutes.</p>
-          {can(admin, "vendors.review") ? (
+          {canReview ? (
             <VendorReviewForm status={vendor.verification_status} vendorId={vendor.user_id} />
           ) : null}
         </section>

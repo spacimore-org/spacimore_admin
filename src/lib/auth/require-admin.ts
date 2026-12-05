@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAdminRole } from "@/lib/auth/permissions";
+import { getActiveStaffRole } from "@/lib/auth/authorization";
 import { createClient } from "@/lib/supabase/server";
 
 export async function requireAdmin() {
@@ -14,9 +14,8 @@ export async function requireAdmin() {
     redirect("/login");
   }
 
-  if (data.user.app_metadata.role !== "admin" || !getAdminRole(data.user)) {
-    redirect("/access-denied");
-  }
+  const role = await getActiveStaffRole(async () => await supabase.rpc("admin_get_current_staff_role"));
+  if (!role) redirect("/access-denied");
 
   return data.user;
 }

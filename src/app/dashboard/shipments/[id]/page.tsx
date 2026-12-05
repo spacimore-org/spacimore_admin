@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateShipmentDetailsAction, updateShipmentStatusAction } from "@/app/dashboard/shipments/actions";
-import { can, requirePermission } from "@/lib/auth/permissions";
+import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import {
   getShipmentStatusTransitions,
@@ -75,7 +75,7 @@ export default async function ShipmentDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; updated?: string; "details-saved"?: string }>;
 }) {
-  const admin = await requirePermission("shipments.read");
+  await requirePermission("shipments.read");
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
 
@@ -86,8 +86,10 @@ export default async function ShipmentDetailPage({
   if (!error && !shipment) console.error("Shipment detail returned an invalid response.");
   if (!shipment && error?.code === "P0002") notFound();
 
-  const canManage = can(admin, "shipments.manage");
-  const canReadAddresses = can(admin, "shipments.address.read");
+  const [canManage, canReadAddresses] = await Promise.all([
+    hasPermission("shipments.manage"),
+    hasPermission("shipments.address.read"),
+  ]);
   const paramsResult = await searchParams;
   const partnersResult = canManage
     ? await supabase.rpc("admin_list_delivery_partners")

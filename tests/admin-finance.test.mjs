@@ -26,10 +26,10 @@ test("finance pages use dedicated permissions and finance-only RPCs", () => {
   const vendorApi = read("src/app/api/admin/vendor-earnings/route.ts");
   const financeHelper = read("src/lib/admin-finance.ts");
 
-  assert.match(permissions, /"finance\.read": \["super_admin", "finance"\]/);
-  assert.match(permissions, /"vendor_earnings\.read": \["super_admin", "finance"\]/);
+  assert.match(permissions, /"finance\.read"/);
+  assert.match(permissions, /"vendor_earnings\.read"/);
   assert.match(financePage, /requirePermission\("finance\.read"\)/);
-  assert.match(financePage, /getPaidFinancialTotals\(supabase, !can\(user, "orders\.read"\)\)/);
+  assert.match(financePage, /getPaidFinancialTotals\(supabase, !canReadOrders\)/);
   assert.match(vendorApi, /requirePermission\("vendor_earnings\.read"\)/);
   assert.match(vendorApi, /rpc\("admin_get_vendor_earnings"/);
   assert.match(financeHelper, /rpc\("admin_get_finance_overview"\)/);

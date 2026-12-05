@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { can, requirePermission } from "@/lib/auth/permissions";
+import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,7 +63,8 @@ export default async function OrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const admin = await requirePermission("orders.read");
+  await requirePermission("orders.read");
+  const canManageShipments = await hasPermission("shipments.manage");
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
 
@@ -124,7 +125,7 @@ export default async function OrderDetailPage({
         <p>Guidance is based only on the current recorded status; payment, fulfillment and refund events are not independently verified here.</p>
       </section>
 
-      {can(admin, "shipments.manage") && order.payment_status === "paid" ? (
+      {canManageShipments && order.payment_status === "paid" ? (
         <section aria-labelledby="order-shipments-title" className="panel order-shipment-entry">
           <div>
             <h2 id="order-shipments-title">Vendor shipments</h2>

@@ -1,5 +1,5 @@
 import { ProductReviewForm } from "@/components/product-review-form";
-import { can, requirePermission } from "@/lib/auth/permissions";
+import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 
@@ -18,10 +18,10 @@ export default async function ProductsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const admin = await requirePermission("products.read");
+  await requirePermission("products.read");
   const { status } = await searchParams;
   const activeFilter = filters.find(({ value }) => value === status)?.value ?? "pending";
-  const canReview = can(admin, "products.review");
+  const canReview = await hasPermission("products.review");
 
   const supabase = await createClient();
   let query = supabase

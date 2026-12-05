@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { CategoryForm } from "@/components/category-form";
-import { can, requirePermission } from "@/lib/auth/permissions";
+import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function CategoriesPage() {
-  const admin = await requirePermission("products.read");
-  const canManage = can(admin, "categories.manage");
+  await requirePermission("products.read");
+  const canManage = await hasPermission("categories.manage");
   const supabase = await createClient();
   const { data: categories, error } = await supabase
     .from("categories")

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { can, requirePermission } from "@/lib/auth/permissions";
+import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 interface VendorRecord {
@@ -115,7 +115,8 @@ function isDateOnly(value: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const user = await requirePermission("vendor_earnings.read");
+  await requirePermission("vendor_earnings.read");
+  const canReadOrders = await hasPermission("orders.read");
 
   const dateFrom = request.nextUrl.searchParams.get("dateFrom");
   const dateTo = request.nextUrl.searchParams.get("dateTo");
@@ -130,7 +131,7 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  if (!can(user, "orders.read")) {
+  if (!canReadOrders) {
     const { data: result, error } = await supabase.rpc("admin_get_vendor_earnings", {
       p_date_from: dateFrom,
       p_date_to: dateTo,

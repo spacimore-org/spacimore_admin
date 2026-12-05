@@ -20,8 +20,10 @@ test("migrations restrict decisions and the audit log to admins", () => {
   assert.doesNotMatch(approvals, /grant update/i);
 });
 
-test("permissions default a plain admin to super admin and deny unknown roles access", async () => {
+test("permissions use a central permission-name list and the database RPC", () => {
   const source = read("src/lib/auth/permissions.ts");
-  assert.match(source, /role === undefined \|\| role === null\) return "super_admin"/);
-  assert.match(source, /"audit\.read": \["super_admin"\]/);
+  assert.match(source, /export const permissionNames = \[/);
+  assert.match(source, /"audit\.read"/);
+  assert.match(source, /supabase\.rpc\("admin_has_permission"/);
+  assert.doesNotMatch(source, /adminRoles|getAdminRole|\bcan\(/);
 });

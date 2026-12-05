@@ -4,7 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Permission } from "@/lib/auth/permissions";
 
-const items = [
+const items: Array<{
+  href: string;
+  label: string;
+  glyph: string;
+  group: string;
+  permission?: Permission;
+}> = [
   { href: "/dashboard", label: "Overview", glyph: "▦", group: "Workspace" },
   { href: "/dashboard/finance", label: "Finance", glyph: "💰", group: "Operations", permission: "finance.read" },
   { href: "/dashboard/vendor-earnings", label: "Vendor earnings", glyph: "📊", group: "Operations", permission: "vendor_earnings.read" },
@@ -22,8 +28,8 @@ const items = [
 export function SidebarNav({ allowedPermissions }: { allowedPermissions: readonly Permission[] }) {
   const pathname = usePathname();
   const visibleItems = items.filter((item) => {
-    if (!("permission" in item)) return true;
-    return allowedPermissions.includes(item.permission as Permission);
+    if (!item.permission) return true;
+    return allowedPermissions.includes(item.permission);
   });
 
   return (

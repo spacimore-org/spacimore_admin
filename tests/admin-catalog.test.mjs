@@ -15,7 +15,7 @@ test("product and category changes go through audited RPCs behind permissions", 
 });
 
 test("catalog migration keeps going live an admin-only decision", () => {
-  const marketplace = read("../spacimore/supabase/migrations/20261130100000_catalog_foundation.sql");
+  const marketplace = read("../spacimore_web/supabase/migrations/20261130100000_catalog_foundation.sql");
   const admin = read("supabase/migrations/20261130110000_admin_catalog.sql");
   assert.match(marketplace, /status in \('draft', 'pending'\)/);
   assert.doesNotMatch(marketplace, /with check \([^;]*status = 'live'/);

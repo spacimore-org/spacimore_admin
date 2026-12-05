@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getActiveStaffRole } from "@/lib/auth/authorization";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginActionState = {
@@ -21,20 +22,15 @@ function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-async function ensureAdminRole(
-  role: unknown,
-  supabase: Awaited<ReturnType<typeof createClient>>,
-) {
-  if (role === "admin") {
-    return true;
-  }
-
+async function signOutRejectedStaff(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { error } = await supabase.auth.signOut();
   if (error) {
-    throw error;
+    console.error("Unable to sign out an unauthorized staff session.", error);
   }
+}
 
-  return false;
+async function hasActiveStaffRole(supabase: Awaited<ReturnType<typeof createClient>>) {
+  return getActiveStaffRole(async () => await supabase.rpc("admin_get_current_staff_role"));
 }
 
 export async function signInAction(
@@ -51,13 +47,14 @@ export async function signInAction(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return { error: error.message };
   }
 
-  if (!(await ensureAdminRole(data.user.app_metadata.role, supabase))) {
+  if (!(await hasActiveStaffRole(supabase))) {
+    await signOutRejectedStaff(supabase);
     return { error: "This account does not have admin access." };
   }
 
@@ -115,7 +112,8 @@ export async function updatePasswordAction(
     return { error: "This password reset link has expired. Request a new link to continue." };
   }
 
-  if (!(await ensureAdminRole(data.user.app_metadata.role, supabase))) {
+  if (!(await hasActiveStaffRole(supabase))) {
+    await signOutRejectedStaff(supabase);
     redirect("/access-denied");
   }
 
@@ -183,7 +181,8 @@ export async function verifyPhoneOtpAction(
     return { error: "We could not verify that code. Please try again." };
   }
 
-  if (!(await ensureAdminRole(data.user.app_metadata.role, supabase))) {
+  if (!(await hasActiveStaffRole(supabase))) {
+    await signOutRejectedStaff(supabase);
     return { error: "This account does not have admin access." };
   }
 

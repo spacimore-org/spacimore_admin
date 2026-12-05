@@ -1,0 +1,57 @@
+export const staffRoles = [
+  "super_admin",
+  "operations",
+  "finance",
+  "vendor_manager",
+  "catalog_manager",
+  "customer_support",
+  "moderator",
+  "support",
+] as const;
+
+export type StaffRole = (typeof staffRoles)[number];
+
+type RpcResult = {
+  data: unknown;
+  error: unknown;
+};
+
+type RpcQuery = () => Promise<RpcResult>;
+
+function isStaffRole(value: unknown): value is StaffRole {
+  return staffRoles.some((role) => role === value);
+}
+
+export async function getActiveStaffRole(query: RpcQuery): Promise<StaffRole | null> {
+  let result: RpcResult;
+  try {
+    result = await query();
+  } catch (error) {
+    console.error("Unable to verify the current staff role.", error);
+    return null;
+  }
+
+  if (result.error !== null) {
+    console.error("Unable to verify the current staff role.", result.error);
+    return null;
+  }
+
+  return isStaffRole(result.data) ? result.data : null;
+}
+
+export async function permissionGranted(query: RpcQuery): Promise<boolean> {
+  let result: RpcResult;
+  try {
+    result = await query();
+  } catch (error) {
+    console.error("Unable to verify the requested staff permission.", error);
+    return false;
+  }
+
+  if (result.error !== null) {
+    console.error("Unable to verify the requested staff permission.", result.error);
+    return false;
+  }
+
+  return result.data === true;
+}

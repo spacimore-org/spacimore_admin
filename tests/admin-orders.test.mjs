@@ -6,12 +6,11 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 
 test("operations staff can read orders but do not inherit unrelated admin permissions", () => {
   const permissions = read("src/lib/auth/permissions.ts");
-  assert.match(permissions, /"operations"/);
-  assert.match(permissions, /"orders\.read": \["super_admin", "support", "operations"\]/);
-  assert.doesNotMatch(permissions, /"users\.read": \[[^\]]*"operations"/);
-  assert.match(permissions, /"finance\.read": \["super_admin", "finance"\]/);
-  assert.match(permissions, /"vendor_earnings\.read": \["super_admin", "finance"\]/);
-  assert.match(read("src/lib/auth/require-admin.ts"), /!getAdminRole\(data\.user\)/);
+  assert.match(permissions, /"orders\.read"/);
+  assert.match(permissions, /"users\.read"/);
+  assert.match(permissions, /admin_has_permission/);
+  assert.doesNotMatch(permissions, /adminRoles|getAdminRole|\bcan\(/);
+  assert.match(read("src/lib/auth/require-admin.ts"), /admin_get_current_staff_role/);
 });
 
 test("order access is read-only and restricted to approved staff roles", () => {
@@ -42,14 +41,16 @@ test("order access is read-only and restricted to approved staff roles", () => {
   assert.doesNotMatch(detail, /\.(insert|update|delete)\(/);
 
   assert.match(read("src/app/dashboard/users/page.tsx"), /requirePermission\("users\.read"\)/);
-  assert.match(read("src/app/dashboard/page.tsx"), /can\(user, "orders\.read"\)/);
-  assert.match(read("src/app/dashboard/page.tsx"), /can\(user, "shipments\.read"\)/);
+  assert.match(read("src/app/dashboard/page.tsx"), /hasPermission\("orders\.read"\)/);
+  assert.match(read("src/app/dashboard/page.tsx"), /hasPermission\("shipments\.read"\)/);
 });
 
 test("operations links are permission-filtered in the staff navigation", () => {
   const navigation = read("src/components/sidebar-nav.tsx");
   const layout = read("src/app/dashboard/layout.tsx");
   assert.match(navigation, /group: "Operations"/);
-  assert.match(navigation, /allowedPermissions\.includes\(item\.permission as Permission\)/);
-  assert.match(layout, /can\(user, permission as Permission\)/);
+  assert.match(navigation, /permission\?: Permission/);
+  assert.match(navigation, /allowedPermissions\.includes\(item\.permission\)/);
+  assert.match(layout, /permissionNames\.map/);
+  assert.match(layout, /hasPermission\(permission\)/);
 });

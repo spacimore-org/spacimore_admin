@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can, requirePermission } from "@/lib/auth/permissions";
+import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { getPaidFinancialTotals } from "@/lib/admin-finance";
 
@@ -12,9 +12,13 @@ function formatAmount(amountKobo: number, currency: string = "NGN") {
 }
 
 export default async function FinanceOverviewPage() {
-  const user = await requirePermission("finance.read");
+  await requirePermission("finance.read");
+  const [canReadOrders, canReadVendorEarnings] = await Promise.all([
+    hasPermission("orders.read"),
+    hasPermission("vendor_earnings.read"),
+  ]);
   const supabase = await createClient();
-  const { totals, error } = await getPaidFinancialTotals(supabase, !can(user, "orders.read"));
+  const { totals, error } = await getPaidFinancialTotals(supabase, !canReadOrders);
   if (error) console.error("Unable to load paid financial totals.", error);
 
   return (
@@ -71,7 +75,7 @@ export default async function FinanceOverviewPage() {
             <span className="overview-empty-icon" aria-hidden="true">💰</span>
             <h3>Vendor earnings report</h3>
             <p>View detailed earnings by vendor, filtered by date range and vendor type.</p>
-            {can(user, "vendor_earnings.read") ? (
+            {canReadVendorEarnings ? (
               <Link className="overview-link" href="/dashboard/vendor-earnings">
                 View vendor earnings <span aria-hidden="true">→</span>
               </Link>
