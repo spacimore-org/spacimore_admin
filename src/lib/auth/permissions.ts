@@ -9,6 +9,7 @@ export const permissionNames = [
   "products.read",
   "products.review",
   "orders.read",
+  "orders.address.read",
   "finance.read",
   "vendor_earnings.read",
   "shipments.read",

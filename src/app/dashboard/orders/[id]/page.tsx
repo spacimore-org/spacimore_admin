@@ -69,7 +69,8 @@ export default async function OrderDetailPage({
   params: Promise<{ id: string }>;
 }) {
   await requirePermission("orders.read");
-  const [canReadShipments, canManageShipments] = await Promise.all([
+  const [canReadAddress, canReadShipments, canManageShipments] = await Promise.all([
+    hasPermission("orders.address.read"),
     hasPermission("shipments.read"),
     hasPermission("shipments.manage"),
   ]);
@@ -79,7 +80,7 @@ export default async function OrderDetailPage({
   const supabase = await createClient();
   const { data: order, error } = await supabase
     .from("orders")
-    .select("id, buyer_id, status, payment_status, stock_conflict, subtotal_kobo, commission_kobo, total_kobo, currency, delivery_address, paystack_reference, paid_at, created_at, updated_at, order_items(id, product_name, product_id, vendor_id, unit_price_kobo, quantity, line_total_kobo, vendor_subtotal_kobo, commission_kobo)")
+    .select("id, buyer_id, status, payment_status, stock_conflict, subtotal_kobo, commission_kobo, total_kobo, currency, paystack_reference, paid_at, created_at, updated_at, order_items(id, product_name, product_id, vendor_id, unit_price_kobo, quantity, line_total_kobo, vendor_subtotal_kobo, commission_kobo)")
     .eq("id", id)
     .maybeSingle();
 
@@ -99,6 +100,20 @@ export default async function OrderDetailPage({
     );
   }
   if (!order) notFound();
+
+  let deliveryAddress: unknown = null;
+  if (canReadAddress) {
+    const { data: addressData, error: addressError } = await supabase.rpc(
+      "admin_get_order_delivery_address",
+      { p_order_id: id },
+    );
+
+    if (addressError) {
+      console.error("Unable to load the order delivery address.", addressError);
+    } else {
+      deliveryAddress = addressData;
+    }
+  }
 
   let shipments: ShipmentListItem[] = [];
   let shipmentInfoUnavailable = false;
@@ -136,7 +151,7 @@ export default async function OrderDetailPage({
     .maybeSingle();
   if (buyerError) console.error("Unable to load the order customer details.", buyerError);
 
-  const addressEntries = getAddressEntries(order.delivery_address);
+  const addressEntries = getAddressEntries(deliveryAddress);
   const paymentReference = order.paystack_reference;
   const maskedReference = paymentReference
     ? `••••${paymentReference.slice(-6)}`
@@ -238,7 +253,9 @@ export default async function OrderDetailPage({
 
         <section aria-labelledby="order-delivery-title" className="panel order-detail-panel">
           <h2 id="order-delivery-title">Delivery details</h2>
-          {addressEntries.length ? (
+          {!canReadAddress ? (
+            <p>Delivery address is restricted for your staff role.</p>
+          ) : addressEntries.length ? (
             <dl className="order-detail-list">
               {addressEntries.map(([label, value], index) => (
                 <div key={`${label}-${index}`}><dt>{label}</dt><dd>{value}</dd></div>
