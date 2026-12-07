@@ -2,27 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  BadgeCheck,
+  BarChart3,
+  Building2,
+  ClipboardList,
+  LayoutDashboard,
+  Package,
+  PackageCheck,
+  ScrollText,
+  Tags,
+  Truck,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 
 const items: Array<{
   href: string;
   label: string;
-  glyph: string;
+  icon: typeof LayoutDashboard;
   group: string;
   permission?: Permission;
 }> = [
-  { href: "/dashboard", label: "Overview", glyph: "▦", group: "Workspace" },
-  { href: "/dashboard/finance", label: "Finance", glyph: "💰", group: "Operations", permission: "finance.read" },
-  { href: "/dashboard/vendor-earnings", label: "Vendor earnings", glyph: "📊", group: "Operations", permission: "vendor_earnings.read" },
-  { href: "/dashboard/fulfillment", label: "Fulfillment", glyph: "📦", group: "Operations", permission: "orders.read" },
-  { href: "/dashboard/shipments", label: "Shipments", glyph: "🚚", group: "Operations", permission: "shipments.read" },
-  { href: "/dashboard/delivery-partners", label: "Delivery partners", glyph: "🏢", group: "Operations", permission: "delivery_partners.manage" },
-  { href: "/dashboard/orders", label: "Orders", glyph: "▤", group: "Operations", permission: "orders.read" },
-  { href: "/dashboard/vendors", label: "Vendor approvals", glyph: "✓", group: "Operations", permission: "vendors.read" },
-  { href: "/dashboard/products", label: "Products", glyph: "◇", group: "Operations", permission: "products.read" },
-  { href: "/dashboard/users", label: "User directory", glyph: "◎", group: "Administration", permission: "users.read" },
-  { href: "/dashboard/categories", label: "Categories", glyph: "◇", group: "Administration", permission: "categories.manage" },
-  { href: "/dashboard/audit", label: "Audit log", glyph: "☰", group: "Administration", permission: "audit.read" },
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
+  { href: "/dashboard/finance", label: "Finance", icon: Wallet, group: "Operations", permission: "finance.read" },
+  { href: "/dashboard/vendor-earnings", label: "Vendor earnings", icon: BarChart3, group: "Operations", permission: "vendor_earnings.read" },
+  { href: "/dashboard/fulfillment", label: "Fulfillment", icon: PackageCheck, group: "Operations", permission: "orders.read" },
+  { href: "/dashboard/shipments", label: "Shipments", icon: Truck, group: "Operations", permission: "shipments.read" },
+  { href: "/dashboard/delivery-partners", label: "Delivery partners", icon: Building2, group: "Operations", permission: "delivery_partners.manage" },
+  { href: "/dashboard/orders", label: "Orders", icon: ClipboardList, group: "Operations", permission: "orders.read" },
+  { href: "/dashboard/vendors", label: "Vendor approvals", icon: BadgeCheck, group: "Operations", permission: "vendors.read" },
+  { href: "/dashboard/products", label: "Products", icon: Package, group: "Operations", permission: "products.read" },
+  { href: "/dashboard/users", label: "User directory", icon: UsersRound, group: "Administration", permission: "users.read" },
+  { href: "/dashboard/categories", label: "Categories", icon: Tags, group: "Administration", permission: "categories.manage" },
+  { href: "/dashboard/audit", label: "Audit log", icon: ScrollText, group: "Administration", permission: "audit.read" },
 ];
 
 export function SidebarNav({ allowedPermissions }: { allowedPermissions: readonly Permission[] }) {
@@ -36,6 +50,7 @@ export function SidebarNav({ allowedPermissions }: { allowedPermissions: readonl
     <nav className="sidebar-nav" aria-label="Admin navigation">
       {visibleItems.map((item, index) => {
         const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+        const Icon = item.icon;
         return (
           <div key={item.href}>
             {(index === 0 || visibleItems[index - 1].group !== item.group) && (
@@ -46,7 +61,7 @@ export function SidebarNav({ allowedPermissions }: { allowedPermissions: readonl
               className={`sidebar-link${active ? " active" : ""}`}
               href={item.href}
             >
-              <span className="nav-glyph" aria-hidden="true">{item.glyph}</span>
+              <span className="nav-glyph" aria-hidden="true"><Icon size={18} strokeWidth={1.8} /></span>
               {item.label}
             </Link>
           </div>

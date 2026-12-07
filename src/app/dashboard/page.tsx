@@ -3,6 +3,15 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { getPaidFinancialTotals } from "@/lib/admin-finance";
 import { createClient } from "@/lib/supabase/server";
+import {
+  BadgeCheck,
+  BarChart3,
+  ClipboardList,
+  Package,
+  PackageCheck,
+  Wallet,
+  Building2,
+} from "lucide-react";
 
 function formatAmount(amountKobo: number, currency: string = "NGN") {
   const amount = amountKobo / 100;
@@ -123,6 +132,25 @@ export default async function DashboardPage() {
   const financialTotals = financeResult.totals;
   const recentOrders = recentOrdersResult.data ?? [];
   const recentVendorApps = recentVendorAppsResult.data ?? [];
+  const chartOrders = recentOrders
+    .filter((order) => order.payment_status === "paid" && order.currency === "NGN")
+    .slice()
+    .reverse();
+  const chartAmounts = chartOrders.map((order) => Number(order.total_kobo) / 100);
+  const chartMinimum = Math.min(...chartAmounts);
+  const chartMaximum = Math.max(...chartAmounts);
+  const chartPoints = chartOrders.map((order, index) => {
+    const x = chartOrders.length === 1 ? 500 : 32 + (index / (chartOrders.length - 1)) * 936;
+    const amount = Number(order.total_kobo) / 100;
+    const y = chartMaximum === chartMinimum
+      ? 105
+      : 190 - ((amount - chartMinimum) / (chartMaximum - chartMinimum)) * 150;
+    return { order, x, y };
+  });
+  const chartLine = chartPoints.map(({ x, y }, index) => `${index ? "L" : "M"}${x},${y}`).join(" ");
+  const chartArea = chartPoints.length
+    ? `${chartLine} L${chartPoints[chartPoints.length - 1].x},220 L${chartPoints[0].x},220 Z`
+    : "";
 
   const metrics = [
     {
@@ -130,54 +158,63 @@ export default async function DashboardPage() {
       value: !canReadFinance || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.gmvKobo),
       note: "Paid orders only",
       href: canReadFinance ? "/dashboard/finance" : undefined,
+      icon: BarChart3,
     },
     {
       label: "Platform commission",
       value: !canReadFinance || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.commissionKobo),
       note: "Stored paid-order snapshots",
       href: canReadFinance ? "/dashboard/finance" : undefined,
+      icon: Wallet,
     },
     {
       label: "Total orders",
       value: !canReadOrders || ordersError || orderCount === null ? "—" : orderCount.toLocaleString(),
       note: "All marketplace orders",
       href: canReadOrders ? "/dashboard/orders" : undefined,
+      icon: ClipboardList,
     },
     {
       label: "Paid orders",
       value: !canReadOrders || paidOrdersError || paidOrderCount === null ? "—" : paidOrderCount.toLocaleString(),
       note: "Payment verified",
       href: canReadOrders ? "/dashboard/orders?payment=paid" : undefined,
+      icon: BadgeCheck,
     },
     {
       label: "Pending orders",
       value: !canReadOrders || pendingOrdersError || pendingOrderCount === null ? "—" : pendingOrderCount.toLocaleString(),
       note: "Order status pending",
       href: canReadOrders ? "/dashboard/orders?status=pending" : undefined,
+      icon: ClipboardList,
     },
     {
       label: "Fulfillment attention",
       value: !canReadOrders || fulfillmentAttentionError || fulfillmentAttentionCount === null ? "—" : fulfillmentAttentionCount.toLocaleString(),
       note: "Paid orders awaiting fulfillment or with stock conflicts",
       href: canReadOrders ? "/dashboard/orders?payment=paid" : undefined,
+      icon: PackageCheck,
     },
     {
       label: "Vendor applications",
       value: !canReadVendors || vendorAppError || vendorAppCount === null ? "—" : vendorAppCount.toLocaleString(),
       note: "Awaiting review",
       href: canReadVendors ? "/dashboard/vendors?status=pending" : undefined,
+      icon: Building2,
     },
     {
       label: "Products awaiting approval",
       value: !canReadProducts || productError || productCount === null ? "—" : productCount.toLocaleString(),
       note: "Pending product review",
       href: canReadProducts ? "/dashboard/products?status=pending" : undefined,
+      icon: Package,
     },
     {
       label: "Vendor earnings",
       value: !canReadVendorEarnings || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.vendorEarningsKobo),
       note: "Gross earnings, not settled",
       href: canReadVendorEarnings ? "/dashboard/vendor-earnings" : undefined,
+      icon: BarChart3,
     },
   ];
 
@@ -185,86 +222,153 @@ export default async function DashboardPage() {
     <div className="page-content dashboard-overview">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Marketplace / Overview</p>
-          <h1>Dashboard overview</h1>
-          <p className="page-description">Live marketplace and operations metrics from Supabase.</p>
+          <p className="eyebrow">SpaciMore Marketplace</p>
+          <h1>Super Admin Dashboard</h1>
+          <p className="page-description">Monitor marketplace activity, operations and platform performance.</p>
         </div>
-        <span className="date-chip">Admin workspace</span>
       </div>
 
       <section aria-labelledby="overview-metrics-title" className="overview-section">
         <div className="overview-section-heading">
-          <div><h2 id="overview-metrics-title">Executive summary</h2><p>Financial and operational metrics</p></div>
+          <div><h2 id="overview-metrics-title">Marketplace overview</h2><p>Live financial and operational metrics</p></div>
         </div>
-        <div className="metric-grid">
-          {metrics.map((metric) => (
-            <article className="metric-card" key={metric.label}>
-              <h3>{metric.label}</h3>
-              <p className="metric-value">{metric.value}</p>
-              <p className="metric-note">{metric.note}</p>
-              {metric.href ? <Link className="metric-link" href={metric.href}>View details <span aria-hidden="true">→</span></Link> : null}
-            </article>
-          ))}
+        <div className="metric-grid" id="overview-metrics">
+          {metrics.map((metric, index) => {
+            const Icon = metric.icon;
+            return (
+              <article className={`metric-card metric-card-${index % 5}`} key={metric.label}>
+                <div className="metric-card-top">
+                  <h3>{metric.label}</h3>
+                  <span className="metric-icon" aria-hidden="true"><Icon size={20} strokeWidth={1.8} /></span>
+                </div>
+                <p className="metric-value">{metric.value}</p>
+                <p className="metric-note">{metric.note}</p>
+                {metric.href ? <Link className="metric-link" href={metric.href}>View details <span aria-hidden="true">→</span></Link> : null}
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      <div className="dashboard-panels">
-        {canReadOrders ? (
-          <section aria-labelledby="recent-orders-title" className="panel activity-panel">
-            <div className="panel-heading">
-              <div><h2 id="recent-orders-title">Recent orders</h2><p>Latest parent orders and current operational state</p></div>
-              <Link className="overview-link" href="/dashboard/orders">All orders <span aria-hidden="true">→</span></Link>
-            </div>
-            {recentOrdersResult.error ? (
-              <p className="collection-message" role="alert">Recent orders could not be loaded.</p>
-            ) : recentOrders.length ? (
-              <div className="table-scroll">
-                <table>
-                  <thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Payment</th><th>Order status</th></tr></thead>
-                  <tbody>
-                    {recentOrders.map((order) => (
-                      <tr className={order.stock_conflict || (order.payment_status === "paid" && ["pending", "paid"].includes(order.status)) ? "order-fulfillment-attention" : undefined} key={order.id}>
-                        <td><Link href={`/dashboard/orders/${order.id}`}><code>{order.id.slice(0, 8)}</code></Link></td>
-                        <td>{formatDate(order.created_at)}</td>
-                        <td>{formatAmount(Number(order.total_kobo), order.currency)}</td>
-                        <td>{order.payment_status}</td>
-                        <td>{order.status}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : <p className="collection-message">No orders found.</p>}
-          </section>
-        ) : null}
+      <section aria-labelledby="realtime-title" className="panel realtime-panel">
+        <div className="panel-heading">
+          <div><h2 id="realtime-title"><span className="live-dot" aria-hidden="true" /> Live operations</h2><p>Current marketplace activity at a glance</p></div>
+        </div>
+        <div className="realtime-grid">
+          <article className="realtime-card">
+            <span>Paid orders</span>
+            <strong>{!canReadOrders || paidOrdersError || paidOrderCount === null ? "—" : paidOrderCount.toLocaleString()}</strong>
+            <p>Payment verified</p>
+          </article>
+          <article className="realtime-card">
+            <span>Awaiting fulfillment</span>
+            <strong>{!canReadOrders || fulfillmentAttentionError || fulfillmentAttentionCount === null ? "—" : fulfillmentAttentionCount.toLocaleString()}</strong>
+            <p>Paid orders needing attention</p>
+          </article>
+          <article className="realtime-card">
+            <span>Vendor applications</span>
+            <strong>{!canReadVendors || vendorAppError || vendorAppCount === null ? "—" : vendorAppCount.toLocaleString()}</strong>
+            <p>Awaiting review</p>
+          </article>
+          <article className="realtime-card">
+            <span>Stock conflicts</span>
+            <strong>{!canReadOrders || stockConflictError || stockConflictCount === null ? "—" : stockConflictCount.toLocaleString()}</strong>
+            <p>Orders with inventory issues</p>
+          </article>
+        </div>
+      </section>
 
-        {canReadVendors ? (
-          <section aria-labelledby="recent-vendors-title" className="panel activity-panel">
-            <div className="panel-heading">
-              <div><h2 id="recent-vendors-title">Recent vendor applications</h2><p>Applications pending review</p></div>
-              <Link className="overview-link" href="/dashboard/vendors?status=pending">Review vendors <span aria-hidden="true">→</span></Link>
+      <section aria-labelledby="revenue-chart-title" className="panel revenue-panel">
+        <div className="panel-heading">
+          <div><h2 id="revenue-chart-title">Recent paid orders</h2><p>Order totals in NGN, from the latest orders available</p></div>
+          {canReadOrders ? <Link className="overview-link" href="/dashboard/orders?payment=paid">View paid orders <span aria-hidden="true">→</span></Link> : null}
+        </div>
+        {recentOrdersResult.error ? (
+          <p className="collection-message" role="alert">Recent paid orders could not be loaded.</p>
+        ) : chartPoints.length ? (
+          <div className="revenue-chart-wrap">
+            <svg className="revenue-chart" viewBox="0 0 1000 250" role="img" aria-labelledby="revenue-chart-title revenue-chart-description">
+              <desc id="revenue-chart-description">Totals for the latest paid orders in Nigerian naira, plotted in chronological order.</desc>
+              {[40, 95, 150, 205].map((y) => <line className="chart-gridline" key={y} x1="32" x2="968" y1={y} y2={y} />)}
+              <path className="chart-area" d={chartArea} />
+              {chartPoints.length > 1 ? <path className="chart-line" d={chartLine} /> : null}
+              {chartPoints.map(({ order, x, y }) => (
+                <circle className="chart-point" key={order.id} cx={x} cy={y} r="6">
+                  <title>{`${formatDate(order.created_at)}: ${formatAmount(Number(order.total_kobo))}`}</title>
+                </circle>
+              ))}
+            </svg>
+            <div className="chart-dates" aria-hidden="true">
+              {chartPoints.map(({ order }) => <span key={order.id}>{formatDate(order.created_at)}</span>)}
             </div>
-            {recentVendorAppsResult.error ? (
-              <p className="collection-message" role="alert">Vendor applications could not be loaded.</p>
-            ) : recentVendorApps.length ? (
-              <div className="table-scroll">
-                <table>
-                  <thead><tr><th>Vendor</th><th>Seller type</th><th>Applied</th></tr></thead>
-                  <tbody>
-                    {recentVendorApps.map((vendor) => (
-                      <tr key={vendor.user_id}>
-                        <td><Link href={`/dashboard/vendors/${vendor.user_id}`}>{vendorName(vendor)}</Link></td>
-                        <td>{vendor.seller_type}</td>
-                        <td>{formatDate(vendor.created_at)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          </div>
+        ) : (
+          <p className="collection-message">No recent paid NGN orders are available to chart.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="activity-title" className="overview-activity">
+        <div className="overview-section-heading">
+          <div><h2 id="activity-title">Recent marketplace activity</h2><p>Latest orders and vendor applications from the live workspace</p></div>
+        </div>
+        <div className="dashboard-panels">
+          {canReadOrders ? (
+            <section aria-labelledby="recent-orders-title" className="panel activity-panel">
+              <div className="panel-heading">
+                <div><h2 id="recent-orders-title">Recent orders</h2><p>Latest parent orders and current operational state</p></div>
+                <Link className="overview-link" href="/dashboard/orders">All orders <span aria-hidden="true">→</span></Link>
               </div>
-            ) : <p className="collection-message">No vendor applications are awaiting review.</p>}
-          </section>
-        ) : null}
-      </div>
+              {recentOrdersResult.error ? (
+                <p className="collection-message" role="alert">Recent orders could not be loaded.</p>
+              ) : recentOrders.length ? (
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Payment</th><th>Order status</th></tr></thead>
+                    <tbody>
+                      {recentOrders.map((order) => (
+                        <tr className={order.stock_conflict || (order.payment_status === "paid" && ["pending", "paid"].includes(order.status)) ? "order-fulfillment-attention" : undefined} key={order.id}>
+                          <td><Link href={`/dashboard/orders/${order.id}`}><code>{order.id.slice(0, 8)}</code></Link></td>
+                          <td>{formatDate(order.created_at)}</td>
+                          <td>{formatAmount(Number(order.total_kobo), order.currency)}</td>
+                          <td>{order.payment_status}</td>
+                          <td>{order.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="collection-message">No orders found.</p>}
+            </section>
+          ) : null}
+
+          {canReadVendors ? (
+            <section aria-labelledby="recent-vendors-title" className="panel activity-panel">
+              <div className="panel-heading">
+                <div><h2 id="recent-vendors-title">Recent vendor applications</h2><p>Applications pending review</p></div>
+                <Link className="overview-link" href="/dashboard/vendors?status=pending">Review vendors <span aria-hidden="true">→</span></Link>
+              </div>
+              {recentVendorAppsResult.error ? (
+                <p className="collection-message" role="alert">Vendor applications could not be loaded.</p>
+              ) : recentVendorApps.length ? (
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th>Vendor</th><th>Seller type</th><th>Applied</th></tr></thead>
+                    <tbody>
+                      {recentVendorApps.map((vendor) => (
+                        <tr key={vendor.user_id}>
+                          <td><Link href={`/dashboard/vendors/${vendor.user_id}`}>{vendorName(vendor)}</Link></td>
+                          <td>{vendor.seller_type}</td>
+                          <td>{formatDate(vendor.created_at)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="collection-message">No vendor applications are awaiting review.</p>}
+            </section>
+          ) : null}
+        </div>
+      </section>
 
       <section aria-labelledby="operational-alerts-title" className="panel setup-panel">
         <div className="panel-heading">

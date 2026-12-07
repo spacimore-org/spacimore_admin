@@ -1,6 +1,7 @@
 import { signOutAction } from "@/app/actions";
 import { SidebarNav } from "@/components/sidebar-nav";
 import type { Permission } from "@/lib/auth/permissions";
+import { CalendarDays, MapPin } from "lucide-react";
 import Link from "next/link";
 
 export function AdminShell({
@@ -17,7 +18,7 @@ export function AdminShell({
       <aside className="sidebar">
         <Link className="sidebar-brand" href="/dashboard">
           <span className="brand-symbol">S</span>
-          <span>SpaciMore<span className="brand-admin"> Admin Center</span></span>
+          <span>SpaciMore<span className="brand-admin"> Marketplace</span></span>
         </Link>
         <SidebarNav allowedPermissions={allowedPermissions} />
         <div className="sidebar-bottom">
@@ -36,9 +37,10 @@ export function AdminShell({
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-left">
-            <span className="topbar-label">Admin Dashboard</span>
+            <span className="topbar-chip"><MapPin size={16} aria-hidden="true" /> Nigeria</span>
+            <span className="topbar-chip"><CalendarDays size={16} aria-hidden="true" />{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date())}</span>
           </div>
-          <span className="topbar-status">Marketplace administration</span>
+          <span className="topbar-status"><i aria-hidden="true" /> Marketplace administration</span>
         </header>
         {children}
       </main>
