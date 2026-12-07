@@ -44,3 +44,36 @@ test("overview applies server-side permissions and reports unavailable metrics h
     assert.ok(page.includes(`href="${route}"`) || page.includes(`href={canReadOrders ? "${route}"`));
   }
 });
+
+test("overview includes the reference modules, revenue chart, food activity, and pending approvals", () => {
+  const page = read("src/app/dashboard/page.tsx");
+  const styles = read("src/app/dashboard/dashboard.css");
+
+  for (const moduleName of ["Ecommerce", "Artisans", "Storage Space", "Agents", "Spacekoins", "Reward Systems"]) {
+    assert.ok(page.includes(`label: "${moduleName}"`));
+  }
+  assert.match(page, /Revenue performance/);
+  assert.match(page, /revenue-performance-grid/);
+  assert.match(page, /Six-module performance/);
+  assert.match(page, /Bars show data availability, not revenue share/);
+  assert.match(page, /moduleCards\.map\(\(module, index\)/);
+  assert.match(styles, /grid-template-columns: minmax\(0, 1\.35fr\) minmax\(360px, 0\.9fr\)/);
+  assert.match(styles, /revenue-performance-grid \{\s+grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(page, /role="progressbar"/);
+  assert.match(page, /Recent Food Activity/);
+  assert.match(page, /Food activity is not connected to this admin yet/);
+  assert.match(page, /Pending Approvals/);
+  assert.match(page, /pendingProductsResult/);
+});
+
+test("sidebar keeps existing routes and marks unsupported reference modules as unavailable", () => {
+  const sidebar = read("src/components/sidebar-nav.tsx");
+
+  for (const label of ["Accommodation", "Food", "Events", "Free Giveaways", "Community Networking", "Banner Ad", "Ads Management", "System Settings"]) {
+    assert.ok(sidebar.includes(`label: "${label}"`));
+  }
+  assert.match(sidebar, /aria-disabled="true"/);
+  for (const route of ["/dashboard/orders", "/dashboard/vendors", "/dashboard/products", "/dashboard/users", "/dashboard/audit", "/dashboard/shipments"]) {
+    assert.ok(sidebar.includes(route));
+  }
+});
