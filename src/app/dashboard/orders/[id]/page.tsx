@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { parseShipmentListResult, type ShipmentListItem } from "@/lib/shipments";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,6 +46,10 @@ function formatDate(value: string | null) {
   }).format(new Date(value)) + " UTC";
 }
 
+function label(value: string) {
+  return value.replaceAll("_", " ");
+}
+
 function getNextCheck(status: string) {
   switch (status) {
     case "pending": return "Wait for verified payment confirmation. Do not mark as paid manually.";
@@ -64,7 +69,10 @@ export default async function OrderDetailPage({
   params: Promise<{ id: string }>;
 }) {
   await requirePermission("orders.read");
-  const canManageShipments = await hasPermission("shipments.manage");
+  const [canReadShipments, canManageShipments] = await Promise.all([
+    hasPermission("shipments.read"),
+    hasPermission("shipments.manage"),
+  ]);
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
 
@@ -92,6 +100,35 @@ export default async function OrderDetailPage({
   }
   if (!order) notFound();
 
+  let shipments: ShipmentListItem[] = [];
+  let shipmentInfoUnavailable = false;
+  if (canReadShipments) {
+    try {
+      const { data: shipmentData, error: shipmentError } = await supabase.rpc("admin_list_shipments", {
+        p_search: id,
+        p_status: null,
+        p_delivery_method: null,
+        p_page: 1,
+        p_page_size: 100,
+      });
+      if (shipmentError) {
+        console.error("Unable to load shipment information for order details.");
+        shipmentInfoUnavailable = true;
+      } else {
+        const shipmentResult = parseShipmentListResult(shipmentData);
+        if (!shipmentResult) {
+          console.error("Order shipment list returned an invalid response.");
+          shipmentInfoUnavailable = true;
+        } else {
+          shipments = shipmentResult.items.filter((shipment) => shipment.order_id === order.id);
+        }
+      }
+    } catch {
+      console.error("Unable to load shipment information for order details.");
+      shipmentInfoUnavailable = true;
+    }
+  }
+
   const { data: buyer, error: buyerError } = await supabase
     .from("admin_user_directory")
     .select("email, first_name, last_name")
@@ -105,6 +142,10 @@ export default async function OrderDetailPage({
     ? `••••${paymentReference.slice(-6)}`
     : "No payment reference recorded";
   const customerName = [buyer?.first_name, buyer?.last_name].filter(Boolean).join(" ");
+  const shipmentByVendorId = new Map(shipments.map((shipment) => [shipment.vendor_id, shipment]));
+  const canCreateShipments = order.payment_status === "paid"
+    && !order.stock_conflict
+    && !["cancelled", "refunded", "shipped", "delivered"].includes(order.status);
 
   return (
     <div className="page-content">
@@ -126,16 +167,18 @@ export default async function OrderDetailPage({
       </section>
 
       {canManageShipments && order.payment_status === "paid" ? (
-        <section aria-labelledby="order-shipments-title" className="panel order-shipment-entry">
+        <section aria-labelledby="order-shipment-entry-title" className="panel order-shipment-entry">
           <div>
-            <h2 id="order-shipments-title">Vendor shipments</h2>
+            <h2 id="order-shipment-entry-title">Create vendor shipments</h2>
             <p>
               {order.stock_conflict
                 ? "This paid order has a stock conflict. Resolve it before creating shipments."
-                : "Create one shipment per vendor while keeping this parent order intact."}
+                : canCreateShipments
+                  ? "Create one shipment per vendor while keeping this parent order intact."
+                  : `Shipment creation is unavailable while the order status is ${order.status}.`}
             </p>
           </div>
-          {!order.stock_conflict ? (
+          {canCreateShipments ? (
             <Link className="btn-primary" href={`/dashboard/shipments/create?order_id=${order.id}`}>
               Configure shipments
             </Link>
@@ -149,12 +192,16 @@ export default async function OrderDetailPage({
           {order.order_items.length ? (
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Product</th><th>Seller ref.</th><th>Unit price</th><th>Qty</th><th>Line total</th></tr></thead>
+                <thead><tr><th>Product</th><th>Vendor</th><th>Unit price</th><th>Qty</th><th>Line total</th></tr></thead>
                 <tbody>
                   {order.order_items.map((item) => (
                     <tr key={item.id}>
                       <td>{item.product_name}</td>
-                      <td>{item.vendor_id ? item.vendor_id.slice(0, 8) : "Unavailable"}</td>
+                      <td>
+                        {item.vendor_id
+                          ? shipmentByVendorId.get(item.vendor_id)?.vendor_name ?? item.vendor_id.slice(0, 8)
+                          : "Unavailable"}
+                      </td>
                       <td>{formatAmount(Number(item.unit_price_kobo), order.currency)}</td>
                       <td>{item.quantity}</td>
                       <td>{formatAmount(Number(item.line_total_kobo), order.currency)}</td>
@@ -179,7 +226,8 @@ export default async function OrderDetailPage({
         <section aria-labelledby="order-payment-title" className="panel order-detail-panel">
           <h2 id="order-payment-title">Payment and totals</h2>
           <dl className="order-detail-list">
-            <div><dt>Recorded status</dt><dd>{order.status}</dd></div>
+            <div><dt>Order status</dt><dd>{order.status}</dd></div>
+            <div><dt>Payment status</dt><dd>{order.payment_status}</dd></div>
             <div><dt>Payment reference</dt><dd>{maskedReference}</dd></div>
             <div><dt>Paid at</dt><dd>{formatDate(order.paid_at)}</dd></div>
             <div><dt>Items subtotal</dt><dd>{formatAmount(Number(order.subtotal_kobo), order.currency)}</dd></div>
@@ -199,6 +247,44 @@ export default async function OrderDetailPage({
           ) : <p>No recognized delivery-address fields are recorded.</p>}
         </section>
       </div>
+
+      {canReadShipments ? (
+        <section aria-labelledby="vendor-shipments-title" className="panel order-detail-panel">
+          <h2 id="vendor-shipments-title">Vendor shipments</h2>
+          {shipmentInfoUnavailable ? (
+            <p role="alert">Shipment information is unavailable. The order details are still available.</p>
+          ) : shipments.length ? (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Vendor</th>
+                    <th>Tracking number</th>
+                    <th>Delivery method</th>
+                    <th>Delivery partner</th>
+                    <th>Status</th>
+                    <th>Delivery fee</th>
+                    <th>Last updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shipments.map((shipment) => (
+                    <tr key={shipment.id}>
+                      <td>{shipment.vendor_name}</td>
+                      <td><Link href={`/dashboard/shipments/${shipment.id}`}><code>{shipment.tracking_number}</code></Link></td>
+                      <td>{label(shipment.delivery_method)}</td>
+                      <td>{shipment.delivery_partner_name ?? "Not assigned"}</td>
+                      <td><span className={`user-status shipment-status-${shipment.status}`}>{label(shipment.status)}</span></td>
+                      <td>{formatAmount(shipment.delivery_fee_kobo, order.currency)}</td>
+                      <td>{formatDate(shipment.updated_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p>No vendor shipments are recorded for this order.</p>}
+        </section>
+      ) : null}
 
       <section aria-labelledby="order-record-title" className="panel order-record-panel">
         <h2 id="order-record-title">Record timestamps</h2>
