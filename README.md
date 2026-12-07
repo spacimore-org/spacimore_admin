@@ -1,4 +1,4 @@
-# Spacemore Admin
+# SpaciMore Admin
 
 A separate Next.js admin app using the same Supabase project and authentication as Spacemore.
 
