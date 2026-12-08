@@ -6,11 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   Bell,
-  CalendarDays,
   ClipboardList,
   Inbox,
   Menu,
-  MapPin,
   Package,
   Tags,
   Truck,
@@ -20,6 +18,10 @@ import {
 } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 import { SidebarNav } from "@/components/sidebar-nav";
+import {
+  DashboardLocationAndTime,
+  DashboardLocationTimeProvider,
+} from "@/components/dashboard-location-time";
 
 type MobilePanel = "inbox" | "quick-action" | "account";
 
@@ -36,7 +38,7 @@ const quickActions: Array<{
   { label: "Manage shipments", href: "/dashboard/shipments", permission: "shipments.read", icon: Truck },
 ];
 
-function ProfileAvatar({
+export function ProfileAvatar({
   avatarUrl,
   email,
 }: {
@@ -47,10 +49,9 @@ function ProfileAvatar({
 
   return (
     <span
-      aria-hidden={avatarUrl ? undefined : true}
-      aria-label={avatarUrl ? "Administrator profile photo" : undefined}
-      className="mobile-profile-avatar"
-      role={avatarUrl ? "img" : undefined}
+      aria-label={avatarUrl ? "Administrator profile photo" : `Administrator profile, ${initial}`}
+      className="admin-profile-avatar"
+      role="img"
       style={{ backgroundImage: avatarUrl ? `url(${JSON.stringify(avatarUrl)})` : undefined }}
     >
       {avatarUrl ? null : initial}
@@ -151,12 +152,7 @@ export function MobileNavigation({
           </div>
         </div>
         <div className="mobile-header-meta">
-          <span className="topbar-chip"><MapPin aria-hidden="true" size={15} /> Nigeria</span>
-          <span className="topbar-chip">
-            <CalendarDays aria-hidden="true" size={15} />
-            {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date())}
-          </span>
-          <span className="mobile-header-status"><i aria-hidden="true" /> Marketplace administration</span>
+          <DashboardLocationAndTime iconSize={15} />
         </div>
       </header>
 
@@ -303,5 +299,36 @@ export function MobileNavigation({
         </button>
       </nav>
     </div>
+  );
+}
+
+export function DashboardHeader({
+  allowedPermissions,
+  email,
+  avatarUrl,
+}: {
+  allowedPermissions: readonly Permission[];
+  email: string;
+  avatarUrl?: string;
+}) {
+  return (
+    <DashboardLocationTimeProvider>
+      <MobileNavigation
+        allowedPermissions={allowedPermissions}
+        avatarUrl={avatarUrl}
+        email={email}
+      />
+      <header className="topbar">
+        <div className="topbar-left">
+          <DashboardLocationAndTime iconSize={16} />
+        </div>
+        <div className="topbar-actions">
+          <Link aria-label="View operational alerts" className="topbar-icon-button" href="/dashboard#operational-alerts-title">
+            <Bell aria-hidden="true" size={19} />
+          </Link>
+          <ProfileAvatar avatarUrl={avatarUrl} email={email} />
+        </div>
+      </header>
+    </DashboardLocationTimeProvider>
   );
 }

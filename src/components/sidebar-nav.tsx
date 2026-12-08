@@ -35,7 +35,7 @@ const items: Array<{
   disabled?: boolean;
   highlight?: boolean;
 }> = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Workspace" },
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
   { href: "/dashboard/finance", label: "Revenue & Finance", icon: Wallet, group: "Platform", permission: "finance.read" },
   { href: "/dashboard", label: "Accommodation", icon: House, group: "Platform", disabled: true },
   { href: "/dashboard/orders", label: "Marketplace", icon: Store, group: "Platform", permission: "orders.read" },

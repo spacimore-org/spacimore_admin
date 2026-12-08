@@ -1,8 +1,7 @@
 import { signOutAction } from "@/app/actions";
-import { MobileNavigation } from "./mobile-dashboard-navigation";
+import { DashboardHeader } from "./mobile-dashboard-navigation";
 import { SidebarNav } from "@/components/sidebar-nav";
 import type { Permission } from "@/lib/auth/permissions";
-import { CalendarDays, MapPin } from "lucide-react";
 import Link from "next/link";
 
 export function AdminShell({
@@ -39,18 +38,11 @@ export function AdminShell({
         </div>
       </aside>
       <main className="main-area">
-        <MobileNavigation
+        <DashboardHeader
           allowedPermissions={allowedPermissions}
           avatarUrl={avatarUrl}
           email={email}
         />
-        <header className="topbar">
-          <div className="topbar-left">
-            <span className="topbar-chip"><MapPin size={16} aria-hidden="true" /> Nigeria</span>
-            <span className="topbar-chip"><CalendarDays size={16} aria-hidden="true" />{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date())}</span>
-          </div>
-          <span className="topbar-status"><i aria-hidden="true" /> Marketplace administration</span>
-        </header>
         {children}
       </main>
     </div>

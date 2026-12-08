@@ -283,7 +283,7 @@ export default async function DashboardPage() {
     <div className="page-content dashboard-overview">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">SpaciMore Marketplace</p>
+          <p className="eyebrow">SpaciMore Centre</p>
           <h1>Super Admin Dashboard</h1>
           <p className="page-description">Monitor marketplace activity, operations and platform performance.</p>
         </div>
@@ -291,7 +291,7 @@ export default async function DashboardPage() {
 
       <section aria-labelledby="overview-metrics-title" className="overview-section">
         <div className="overview-section-heading">
-          <div><h2 id="overview-metrics-title">Marketplace overview</h2><p>Live financial and operational metrics</p></div>
+          <div><h2 id="overview-metrics-title">Spacimore overview</h2><p>Live financial and operational metrics</p></div>
         </div>
         <div className="metric-grid" id="overview-metrics">
           {metrics.map((metric, index) => {

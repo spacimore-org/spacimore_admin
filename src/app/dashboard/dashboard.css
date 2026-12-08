@@ -149,13 +149,44 @@
   color: #318477;
 }
 
-.admin-layout .topbar-status {
-  color: #78808a;
-  font-size: 12px;
+.admin-layout .topbar-actions {
+  align-items: center;
+  display: flex;
+  gap: 10px;
 }
 
-.admin-layout .topbar-status i {
-  background: #36a987;
+.admin-layout .topbar-icon-button {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e8ebee;
+  border-radius: 50%;
+  color: #343a44;
+  display: inline-flex;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.admin-layout .topbar-icon-button:hover {
+  background: #f4f7f7;
+  color: #512e70;
+}
+
+.admin-layout .admin-profile-avatar {
+  align-items: center;
+  background-color: #765295;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border-radius: 50%;
+  color: #fff;
+  display: inline-flex;
+  flex: 0 0 40px;
+  font-size: 14px;
+  font-weight: 700;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
 }
 
 .admin-layout .page-content {
@@ -1006,8 +1037,14 @@ a.business-module-card:hover {
   }
 
   .admin-layout .topbar {
+    flex-wrap: wrap;
+    height: auto;
     padding-left: 26px;
     padding-right: 26px;
+  }
+
+  .admin-layout .topbar-left {
+    flex-wrap: wrap;
   }
 
   .realtime-grid {
@@ -1066,7 +1103,7 @@ a.business-module-card:hover {
     gap: 10px;
   }
 
-  .admin-layout .mobile-profile-avatar {
+  .admin-layout .admin-profile-avatar {
     align-items: center;
     background-color: #765295;
     background-position: center;
@@ -1088,23 +1125,6 @@ a.business-module-card:hover {
     flex-wrap: wrap;
     gap: 8px;
     padding-top: 10px;
-  }
-
-  .admin-layout .mobile-header-status {
-    align-items: center;
-    color: #78808a;
-    display: inline-flex;
-    font-size: 11px;
-    gap: 7px;
-    padding-left: 2px;
-  }
-
-  .admin-layout .mobile-header-status i {
-    animation: pulse 2s infinite;
-    background: #36a987;
-    border-radius: 50%;
-    height: 6px;
-    width: 6px;
   }
 
   .admin-layout .mobile-bottom-nav {
@@ -1230,10 +1250,6 @@ a.business-module-card:hover {
     font-size: 11px;
     min-height: 36px;
     padding: 0 10px;
-  }
-
-  .admin-layout .topbar-status {
-    display: none;
   }
 
   .realtime-grid {

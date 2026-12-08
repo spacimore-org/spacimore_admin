@@ -69,6 +69,8 @@ test("overview includes the reference modules, revenue chart, food activity, and
 test("sidebar keeps existing routes and marks unsupported reference modules as unavailable", () => {
   const sidebar = read("src/components/sidebar-nav.tsx");
 
+  assert.match(sidebar, /label: "Overview"/);
+  assert.doesNotMatch(sidebar, /label: "Dashboard"/);
   for (const label of ["Accommodation", "Food", "Events", "Free Giveaways", "Community Networking", "Banner Ad", "Ads Management", "System Settings"]) {
     assert.ok(sidebar.includes(`label: "${label}"`));
   }
@@ -76,4 +78,15 @@ test("sidebar keeps existing routes and marks unsupported reference modules as u
   for (const route of ["/dashboard/orders", "/dashboard/vendors", "/dashboard/products", "/dashboard/users", "/dashboard/audit", "/dashboard/shipments"]) {
     assert.ok(sidebar.includes(route));
   }
+});
+
+test("dashboard overview uses SpaciMore Centre naming and the WAT clock", () => {
+  const page = read("src/app/dashboard/page.tsx");
+  const locationTime = read("src/components/dashboard-location-time.tsx");
+
+  assert.match(page, /eyebrow">SpaciMore Centre/);
+  assert.match(page, /overview-metrics-title">Spacimore overview/);
+  assert.match(locationTime, /timeZone: clockTimeZone/);
+  assert.match(locationTime, /Africa\/Lagos/);
+  assert.match(locationTime, /navigator\.geolocation\.getCurrentPosition/);
 });
