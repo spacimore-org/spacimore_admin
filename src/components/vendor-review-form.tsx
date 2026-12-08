@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { reviewVendorAction, type VendorReviewState } from "@/app/dashboard/vendors/actions";
+import { reviewVendorAction, type VendorReviewState } from "@/app/dashboard/(marketplace)/vendors/actions";
 
 const initialState: VendorReviewState = {};
 

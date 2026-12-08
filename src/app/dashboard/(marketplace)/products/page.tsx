@@ -1,5 +1,7 @@
 import { ProductReviewForm } from "@/components/product-review-form";
+import { AdminProductActions } from "@/components/admin-product-management";
 import { hasPermission, requirePermission } from "@/lib/auth/permissions";
+import { hasSuperAdminRole } from "@/lib/auth/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 
@@ -8,6 +10,7 @@ const filters = [
   { value: "live", label: "Live" },
   { value: "rejected", label: "Rejected" },
   { value: "draft", label: "Drafts" },
+  { value: "archived", label: "Archived" },
   { value: "all", label: "All" },
 ] as const;
 
@@ -21,7 +24,11 @@ export default async function ProductsPage({
   await requirePermission("products.read");
   const { status } = await searchParams;
   const activeFilter = filters.find(({ value }) => value === status)?.value ?? "pending";
-  const canReview = await hasPermission("products.review");
+  const [canReview, canManage] = await Promise.all([
+    hasPermission("products.review"),
+    hasSuperAdminRole(),
+  ]);
+  const showActions = canManage || (canReview && activeFilter === "pending");
 
   const supabase = await createClient();
   let query = supabase
@@ -40,9 +47,12 @@ export default async function ProductsPage({
         <div>
           <p className="eyebrow">Marketplace / Catalog</p>
           <h1>Products</h1>
-          <p className="page-description">Moderate vendor listings before they appear in the marketplace.</p>
+          <p className="page-description">Review vendor listings and manage the marketplace catalog.</p>
         </div>
-        <Link className="overview-link" href="/dashboard/categories">Manage categories <span aria-hidden="true">→</span></Link>
+        <div className="page-heading-actions">
+          {canManage ? <Link className="btn" href="/dashboard/products/new">Add product</Link> : null}
+          <Link className="overview-link" href="/dashboard/categories">Manage categories <span aria-hidden="true">→</span></Link>
+        </div>
       </div>
       <nav aria-label="Product status" className="vendor-filters">
         {filters.map(({ value, label }) => (
@@ -53,11 +63,11 @@ export default async function ProductsPage({
         <div className="table-scroll">
           <table>
             <thead>
-              <tr><th>Product</th><th>Vendor</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th>{canReview && activeFilter === "pending" ? <th>Review</th> : null}</tr>
+              <tr><th>Product</th><th>Vendor</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th>{showActions ? <th>Actions</th> : null}</tr>
             </thead>
             <tbody>
               {error ? (
-                <tr><td className="collection-message" colSpan={7} role="alert">
+                <tr><td className="collection-message" colSpan={showActions ? 7 : 6} role="alert">
                   The catalog is not available yet. Apply the marketplace catalog migration and 20261130110000_admin_catalog.sql.
                 </td></tr>
               ) : products?.length ? products.map((product) => {
@@ -79,11 +89,16 @@ export default async function ProductsPage({
                     <td>{naira.format(Number(product.price_kobo) / 100)}</td>
                     <td>{product.stock_quantity}</td>
                     <td><span className={`user-status product-status-${product.status}`}>{product.status}</span></td>
-                    {canReview && activeFilter === "pending" ? <td><ProductReviewForm productId={product.id} /></td> : null}
+                    {showActions ? (
+                      <td>
+                        {canManage ? <AdminProductActions productId={product.id} status={product.status} /> : null}
+                        {canReview && activeFilter === "pending" ? <ProductReviewForm productId={product.id} /> : null}
+                      </td>
+                    ) : null}
                   </tr>
                 );
               }) : (
-                <tr><td className="collection-message" colSpan={7}>No {activeFilter === "all" ? "" : `${activeFilter} `}products yet.</td></tr>
+                <tr><td className="collection-message" colSpan={showActions ? 7 : 6}>No {activeFilter === "all" ? "" : `${activeFilter} `}products yet.</td></tr>
               )}
             </tbody>
           </table>

@@ -22,7 +22,7 @@ test("finance reporting RPCs return only paid-order aggregates to finance staff"
 
 test("finance pages use dedicated permissions and finance-only RPCs", () => {
   const permissions = read("src/lib/auth/permissions.ts");
-  const financePage = read("src/app/dashboard/finance/page.tsx");
+  const financePage = read("src/app/dashboard/(overview)/finance/page.tsx");
   const vendorApi = read("src/app/api/admin/vendor-earnings/route.ts");
   const financeHelper = read("src/lib/admin-finance.ts");
 

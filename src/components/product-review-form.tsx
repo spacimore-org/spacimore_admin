@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { reviewProductAction, type ProductReviewState } from "@/app/dashboard/products/actions";
+import { reviewProductAction, type ProductReviewState } from "@/app/dashboard/(marketplace)/products/actions";
 
 const initialState: ProductReviewState = {};
 

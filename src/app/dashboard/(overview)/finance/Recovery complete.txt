@@ -1,0 +1,8 @@
+Recovery complete
+Consolidated 32 migrations into the marketplace canonical migration directory. Both timestamp collisions were resolved chronologically: admin user directory → 20261120150000; admin order access → 20261201010000. Renamed copies are byte-identical to their originals, which remain untouched in the admin repo.
+Added the linked Supabase config and shared migration workflow, plus admin-repo guidance.
+Reconciled the production ledger: all 32 local versions now have matching remote entries. No reset was run, and no existing migration SQL was replayed as a baseline.
+Applied the missing finance RPCs. For shipments, the SQL submission reported that delivery_partners already existed; read-only checks then verified the complete schema, constraints, indexes, RLS policies, RPC grants, and function bodies against the canonical migration before recording it as applied.
+Applied a forward-only correction for the missing save_category RPC and product-image read policy/limit trigger. It avoids replaying older migrations or changing existing data.
+Verification: production checks show all expected tables/functions/policies and RLS enabled; finance RPCs are authenticated-only, shipment address columns are not directly readable, and Paystack confirmation remains service-role-only. Payment tests passed 5/5; admin finance/shipment tests passed 5/5. No live purchase or Paystack transaction was initiated.
+Backup caveat: Supabase Free has no scheduled backup or PITR. You explicitly authorized proceeding without one; no backup was available. Existing unrelated worktree changes were left untouched.

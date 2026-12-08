@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("overview loads live paid financial and operational metrics", () => {
-  const page = read("src/app/dashboard/page.tsx");
+  const page = read("src/app/dashboard/(marketplace)/marketplace/page.tsx");
   const finance = read("src/lib/admin-finance.ts");
 
   assert.match(page, /getPaidFinancialTotals\(supabase\)/);
@@ -20,11 +20,12 @@ test("overview loads live paid financial and operational metrics", () => {
   assert.match(finance, /commission_kobo/);
   assert.match(finance, /vendor_subtotal_kobo/);
   assert.match(finance, /payment_status/);
-  assert.doesNotMatch(page, /admin_user_directory/);
+  assert.match(page, /canReadCustomers/);
+  assert.match(page, /\.eq\("account_role", "buyer"\)/);
 });
 
 test("overview applies server-side permissions and reports unavailable metrics honestly", () => {
-  const page = read("src/app/dashboard/page.tsx");
+  const page = read("src/app/dashboard/(marketplace)/marketplace/page.tsx");
 
   for (const permission of [
     "orders.read",
@@ -45,47 +46,62 @@ test("overview applies server-side permissions and reports unavailable metrics h
   }
 });
 
-test("overview includes the reference modules, revenue chart, food activity, and pending approvals", () => {
-  const page = read("src/app/dashboard/page.tsx");
+test("system services and marketplace revenue are shown in their separate dashboard areas", () => {
+  const system = read("src/app/dashboard/(overview)/page.tsx");
+  const marketplace = read("src/app/dashboard/(marketplace)/marketplace/page.tsx");
   const styles = read("src/app/dashboard/dashboard.css");
 
   for (const moduleName of ["Ecommerce", "Artisans", "Storage Space", "Agents", "Spacekoins", "Reward Systems"]) {
-    assert.ok(page.includes(`label: "${moduleName}"`));
+    assert.ok(system.includes(`label: "${moduleName}"`));
   }
-  assert.match(page, /Revenue performance/);
-  assert.match(page, /revenue-performance-grid/);
-  assert.match(page, /Six-module performance/);
-  assert.match(page, /Bars show data availability, not revenue share/);
-  assert.match(page, /moduleCards\.map\(\(module, index\)/);
+  assert.match(system, /System health/);
+  assert.match(system, /module-progress/);
+  assert.match(marketplace, /Marketplace gross sales/);
+  assert.match(marketplace, /Revenue performance/);
+  assert.match(marketplace, /revenue-performance-grid marketplace-revenue-grid/);
+  assert.doesNotMatch(marketplace, /Platform commission/);
+  assert.doesNotMatch(marketplace, /Recent Food Activity/);
   assert.match(styles, /grid-template-columns: minmax\(0, 1\.35fr\) minmax\(360px, 0\.9fr\)/);
-  assert.match(styles, /revenue-performance-grid \{\s+grid-template-columns: minmax\(0, 1fr\)/);
-  assert.match(page, /role="progressbar"/);
-  assert.match(page, /Recent Food Activity/);
-  assert.match(page, /Food activity is not connected to this admin yet/);
-  assert.match(page, /Pending Approvals/);
-  assert.match(page, /pendingProductsResult/);
+  assert.match(styles, /marketplace-revenue-grid \{\s+grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(system, /role="progressbar"/);
+  assert.match(marketplace, /Pending Approvals/);
+  assert.match(marketplace, /pendingProductsResult/);
 });
 
-test("sidebar keeps existing routes and marks unsupported reference modules as unavailable", () => {
+test("sidebar separates system navigation from marketplace operations", () => {
   const sidebar = read("src/components/sidebar-nav.tsx");
+  const styles = read("src/app/dashboard/dashboard.css");
 
   assert.match(sidebar, /label: "Overview"/);
   assert.doesNotMatch(sidebar, /label: "Dashboard"/);
-  for (const label of ["Accommodation", "Food", "Events", "Free Giveaways", "Community Networking", "Banner Ad", "Ads Management", "System Settings"]) {
-    assert.ok(sidebar.includes(`label: "${label}"`));
+  assert.match(sidebar, /label: "Marketplace", icon: Store/);
+  assert.match(sidebar, /itemsByArea: Record<DashboardArea, NavItem\[]>/);
+  assert.match(sidebar, /label: "System Settings".*disabled: true/);
+  for (const label of ["Accommodation", "Food", "Events", "Free Giveaways", "Community Networking", "Banner Ad", "Ads Management"]) {
+    assert.ok(!sidebar.includes(`label: "${label}"`));
   }
-  assert.match(sidebar, /aria-disabled="true"/);
   for (const route of ["/dashboard/orders", "/dashboard/vendors", "/dashboard/products", "/dashboard/users", "/dashboard/audit", "/dashboard/shipments"]) {
     assert.ok(sidebar.includes(route));
   }
+  assert.match(sidebar, /area === "marketplace"[\s\S]*href="\/dashboard"[\s\S]*Back to main/);
+  assert.match(sidebar, /ChevronLeft/);
+  assert.match(styles, /\.back-to-main-icon \{[\s\S]*border-radius: 50%/);
+});
+
+test("mobile navigation drawer uses the full viewport width without a fixed panel width", () => {
+  const styles = read("src/app/dashboard/dashboard.css");
+  assert.match(styles, /\.mobile-nav-drawer \{[^}]*left: 0;[^}]*right: 0;/);
+  assert.doesNotMatch(styles, /\.mobile-nav-drawer \{[^}]*width: \d+px/);
 });
 
 test("dashboard overview uses SpaciMore Centre naming and the WAT clock", () => {
-  const page = read("src/app/dashboard/page.tsx");
+  const overview = read("src/app/dashboard/(overview)/page.tsx");
+  const marketplace = read("src/app/dashboard/(marketplace)/marketplace/page.tsx");
   const locationTime = read("src/components/dashboard-location-time.tsx");
 
-  assert.match(page, /eyebrow">SpaciMore Centre/);
-  assert.match(page, /overview-metrics-title">Spacimore overview/);
+  assert.match(overview, /eyebrow">SpaciMore Centre/);
+  assert.match(overview, /SpaciMore Overview/);
+  assert.match(marketplace, /Marketplace overview/);
   assert.match(locationTime, /timeZone: clockTimeZone/);
   assert.match(locationTime, /Africa\/Lagos/);
   assert.match(locationTime, /navigator\.geolocation\.getCurrentPosition/);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveCategoryAction, type CategoryState } from "@/app/dashboard/categories/actions";
+import { saveCategoryAction, type CategoryState } from "@/app/dashboard/(marketplace)/categories/actions";
 
 const initialState: CategoryState = {};
 

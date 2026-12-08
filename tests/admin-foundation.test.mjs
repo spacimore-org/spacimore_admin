@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("vendor decisions go through the audited RPC, not a direct table update", () => {
-  const action = read("src/app/dashboard/vendors/actions.ts");
+  const action = read("src/app/dashboard/(marketplace)/vendors/actions.ts");
   assert.match(action, /requirePermission\("vendors\.review"\)/);
   assert.match(action, /rpc\("review_vendor"/);
   assert.doesNotMatch(action, /\.update\(/);

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getActiveStaffRole } from "@/lib/auth/authorization";
 import { createClient } from "@/lib/supabase/server";
 
-export async function requireAdmin() {
+async function getAdminSession() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
 
@@ -17,5 +17,21 @@ export async function requireAdmin() {
   const role = await getActiveStaffRole(async () => await supabase.rpc("admin_get_current_staff_role"));
   if (!role) redirect("/access-denied");
 
-  return data.user;
+  return { user: data.user, role };
+}
+
+export async function requireAdmin() {
+  const { user } = await getAdminSession();
+  return user;
+}
+
+export async function requireSuperAdmin() {
+  const { user, role } = await getAdminSession();
+  if (role !== "super_admin") redirect("/access-denied");
+  return user;
+}
+
+export async function hasSuperAdminRole() {
+  const { role } = await getAdminSession();
+  return role === "super_admin";
 }

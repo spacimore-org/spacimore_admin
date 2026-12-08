@@ -62,7 +62,7 @@ test("audit events validate action, entity, identifiers, and bounded event-speci
 
 test("existing metadata is scrubbed and the audit page renders only safe fields", () => {
   const migration = read("supabase/migrations/20261202090000_admin_audit_security.sql");
-  const page = read("src/app/dashboard/audit/page.tsx");
+  const page = read("src/app/dashboard/(overview)/audit/page.tsx");
   const foundation = read("supabase/migrations/20261130085000_admin_foundation.sql");
   const approvals = read("supabase/migrations/20261130090000_admin_vendor_approvals.sql");
   const catalog = read("supabase/migrations/20261130110000_admin_catalog.sql");
@@ -81,9 +81,9 @@ test("existing metadata is scrubbed and the audit page renders only safe fields"
 test("vendor, product, and category events are written only after their successful mutation", () => {
   const approvals = read("supabase/migrations/20261130090000_admin_vendor_approvals.sql");
   const catalog = read("supabase/migrations/20261130110000_admin_catalog.sql");
-  const vendorAction = read("src/app/dashboard/vendors/actions.ts");
-  const productAction = read("src/app/dashboard/products/actions.ts");
-  const categoryAction = read("src/app/dashboard/categories/actions.ts");
+  const vendorAction = read("src/app/dashboard/(marketplace)/vendors/actions.ts");
+  const productAction = read("src/app/dashboard/(marketplace)/products/actions.ts");
+  const categoryAction = read("src/app/dashboard/(marketplace)/categories/actions.ts");
   const categoryFunction = catalog.slice(catalog.indexOf("create or replace function public.save_category"));
   const productFunction = catalog.slice(0, catalog.indexOf("create or replace function public.save_category"));
 

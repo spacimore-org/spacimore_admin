@@ -10,14 +10,17 @@ import {
   Inbox,
   Menu,
   Package,
+  ScrollText,
+  Store,
   Tags,
   Truck,
   UserRound,
+  Wallet,
   X,
   Zap,
 } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
-import { SidebarNav } from "@/components/sidebar-nav";
+import { SidebarNav, type DashboardArea } from "@/components/sidebar-nav";
 import {
   DashboardLocationAndTime,
   DashboardLocationTimeProvider,
@@ -25,17 +28,25 @@ import {
 
 type MobilePanel = "inbox" | "quick-action" | "account";
 
-const quickActions: Array<{
+type QuickAction = {
   label: string;
   href: string;
-  permission: Permission;
+  permission?: Permission;
   icon: typeof ClipboardList;
-}> = [
+};
+
+const marketplaceQuickActions: QuickAction[] = [
   { label: "Review orders", href: "/dashboard/orders", permission: "orders.read", icon: ClipboardList },
   { label: "Review vendor applications", href: "/dashboard/vendors?status=pending", permission: "vendors.read", icon: BadgeCheck },
   { label: "Review products", href: "/dashboard/products?status=pending", permission: "products.read", icon: Package },
   { label: "Manage categories", href: "/dashboard/categories", permission: "categories.manage", icon: Tags },
   { label: "Manage shipments", href: "/dashboard/shipments", permission: "shipments.read", icon: Truck },
+];
+
+const overviewQuickActions: QuickAction[] = [
+  { label: "Open Marketplace", href: "/dashboard/marketplace", icon: Store },
+  { label: "Open Revenue & Finance", href: "/dashboard/finance", permission: "finance.read", icon: Wallet },
+  { label: "Open Reports & Audit Log", href: "/dashboard/audit", permission: "audit.read", icon: ScrollText },
 ];
 
 export function ProfileAvatar({
@@ -63,10 +74,12 @@ export function MobileNavigation({
   allowedPermissions,
   email,
   avatarUrl,
+  area,
 }: {
   allowedPermissions: readonly Permission[];
   email: string;
   avatarUrl?: string;
+  area: DashboardArea;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activePanel, setActivePanel] = useState<MobilePanel | null>(null);
@@ -110,8 +123,8 @@ export function MobileNavigation({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activePanel, closeMenu, closePanel, isMenuOpen]);
 
-  const availableQuickActions = quickActions.filter(({ permission }) =>
-    allowedPermissions.includes(permission),
+  const availableQuickActions = (area === "marketplace" ? marketplaceQuickActions : overviewQuickActions).filter(({ permission }) =>
+    !permission || allowedPermissions.includes(permission),
   );
   const panelTitle = activePanel === "quick-action"
     ? "Quick actions"
@@ -137,7 +150,7 @@ export function MobileNavigation({
             <Link
               aria-label="View operational alerts"
               className="mobile-header-icon"
-              href="/dashboard#operational-alerts-title"
+              href="/dashboard/marketplace#operational-alerts-title"
             >
               <Bell aria-hidden="true" size={19} />
             </Link>
@@ -184,11 +197,11 @@ export function MobileNavigation({
                 <X aria-hidden="true" size={20} />
               </button>
             </div>
-            <Link className="sidebar-brand" href="/dashboard" onClick={closeMenu}>
+            <Link className="sidebar-brand" href={area === "marketplace" ? "/dashboard/marketplace" : "/dashboard"} onClick={closeMenu}>
               <span className="brand-symbol">S</span>
-              <span>SpaciMore<span className="brand-admin"> Marketplace</span></span>
+              <span>SpaciMore<span className="brand-admin">{area === "marketplace" ? " Marketplace" : " Overview"}</span></span>
             </Link>
-            <SidebarNav allowedPermissions={allowedPermissions} onNavigate={closeMenu} />
+            <SidebarNav allowedPermissions={allowedPermissions} area={area} onNavigate={closeMenu} />
           </aside>
         </div>
       ) : null}
@@ -306,15 +319,18 @@ export function DashboardHeader({
   allowedPermissions,
   email,
   avatarUrl,
+  area,
 }: {
   allowedPermissions: readonly Permission[];
   email: string;
   avatarUrl?: string;
+  area: DashboardArea;
 }) {
   return (
     <DashboardLocationTimeProvider>
       <MobileNavigation
         allowedPermissions={allowedPermissions}
+        area={area}
         avatarUrl={avatarUrl}
         email={email}
       />
@@ -323,7 +339,7 @@ export function DashboardHeader({
           <DashboardLocationAndTime iconSize={16} />
         </div>
         <div className="topbar-actions">
-          <Link aria-label="View operational alerts" className="topbar-icon-button" href="/dashboard#operational-alerts-title">
+          <Link aria-label="View operational alerts" className="topbar-icon-button" href="/dashboard/marketplace#operational-alerts-title">
             <Bell aria-hidden="true" size={19} />
           </Link>
           <ProfileAvatar avatarUrl={avatarUrl} email={email} />

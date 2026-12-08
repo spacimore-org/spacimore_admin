@@ -7,12 +7,10 @@ import {
   BadgeCheck,
   BarChart3,
   ClipboardList,
-  Gift,
   Package,
   PackageCheck,
-  UsersRound,
-  Wallet,
   Building2,
+  UsersRound,
 } from "lucide-react";
 
 function formatAmount(amountKobo: number, currency: string = "NGN") {
@@ -44,6 +42,7 @@ export default async function DashboardPage() {
     canReadVendors,
     canReadProducts,
     canReadShipments,
+    canReadCustomers,
   ] = await Promise.all([
     hasPermission("orders.read"),
     hasPermission("finance.read"),
@@ -51,6 +50,7 @@ export default async function DashboardPage() {
     hasPermission("vendors.read"),
     hasPermission("products.read"),
     hasPermission("shipments.read"),
+    hasPermission("users.read"),
   ]);
   const supabase = await createClient();
 
@@ -62,7 +62,7 @@ export default async function DashboardPage() {
     fulfillmentAttentionResult,
     stockConflictResult,
     vendorAppsResult,
-    vendorProfileCountResult,
+    customersResult,
     productsResult,
     pendingProductsResult,
     recentOrdersResult,
@@ -92,8 +92,8 @@ export default async function DashboardPage() {
     canReadVendors
       ? supabase.from("vendor_profiles").select("user_id", { count: "exact", head: true }).eq("verification_status", "pending")
       : Promise.resolve({ count: null, error: null }),
-    canReadVendors
-      ? supabase.from("vendor_profiles").select("user_id", { count: "exact", head: true })
+    canReadCustomers
+      ? supabase.from("admin_user_directory").select("id", { count: "exact", head: true }).eq("account_role", "buyer")
       : Promise.resolve({ count: null, error: null }),
     canReadProducts
       ? supabase.from("products").select("id", { count: "exact", head: true }).eq("status", "pending")
@@ -124,7 +124,7 @@ export default async function DashboardPage() {
     ["fulfillment attention", fulfillmentAttentionResult],
     ["stock conflicts", stockConflictResult],
     ["vendor applications", vendorAppsResult],
-    ["vendor profiles", vendorProfileCountResult],
+    ["customer accounts", customersResult],
     ["pending products", productsResult],
   ] as const;
   for (const [label, result] of countResults) {
@@ -141,7 +141,7 @@ export default async function DashboardPage() {
   const { count: fulfillmentAttentionCount, error: fulfillmentAttentionError } = fulfillmentAttentionResult;
   const { count: stockConflictCount, error: stockConflictError } = stockConflictResult;
   const { count: vendorAppCount, error: vendorAppError } = vendorAppsResult;
-  const { count: vendorProfileCount, error: vendorProfileError } = vendorProfileCountResult;
+  const { count: customerCount, error: customersError } = customersResult;
   const { count: productCount, error: productError } = productsResult;
   const financialTotals = financeResult.totals;
   const recentOrders = recentOrdersResult.data ?? [];
@@ -166,36 +166,6 @@ export default async function DashboardPage() {
   const chartArea = chartPoints.length
     ? `${chartLine} L${chartPoints[chartPoints.length - 1].x},220 L${chartPoints[0].x},220 Z`
     : "";
-  const moduleCards: Array<{
-    label: string;
-    value: string;
-    detail: string;
-    state: "connected" | "restricted" | "unavailable" | "not-connected";
-    icon: typeof Package;
-    href?: string;
-  }> = [
-    {
-      label: "Ecommerce",
-      value: !canReadOrders || ordersError || orderCount === null ? "—" : orderCount.toLocaleString(),
-      detail: "Marketplace orders",
-      state: !canReadOrders ? "restricted" : ordersError ? "unavailable" : "connected",
-      icon: Package,
-      href: canReadOrders ? "/dashboard/orders" : undefined,
-    },
-    {
-      label: "Artisans",
-      value: !canReadVendors || vendorProfileError || vendorProfileCount === null ? "—" : vendorProfileCount.toLocaleString(),
-      detail: "Vendor profiles",
-      state: !canReadVendors ? "restricted" : vendorProfileError ? "unavailable" : "connected",
-      icon: BadgeCheck,
-      href: canReadVendors ? "/dashboard/vendors" : undefined,
-    },
-    { label: "Storage Space", value: "—", detail: "No connected data source", state: "not-connected", icon: Package },
-    { label: "Agents", value: "—", detail: "No connected data source", state: "not-connected", icon: UsersRound, href: undefined },
-    { label: "Spacekoins", value: "—", detail: "No connected data source", state: "not-connected", icon: Wallet, href: undefined },
-    { label: "Reward Systems", value: "—", detail: "No connected data source", state: "not-connected", icon: Gift, href: undefined },
-  ];
-  const connectedModuleCount = moduleCards.filter((module) => module.state === "connected").length;
   const pendingApprovals = [
     ...recentVendorApps.map((vendor) => ({
       id: vendor.user_id,
@@ -215,18 +185,11 @@ export default async function DashboardPage() {
 
   const metrics = [
     {
-      label: "Total GMV",
+      label: "Marketplace gross sales",
       value: !canReadFinance || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.gmvKobo),
-      note: "Paid orders only",
-      href: canReadFinance ? "/dashboard/finance" : undefined,
+      note: "Paid marketplace orders",
+      href: canReadOrders ? "/dashboard/orders?payment=paid" : undefined,
       icon: BarChart3,
-    },
-    {
-      label: "Platform commission",
-      value: !canReadFinance || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.commissionKobo),
-      note: "Stored paid-order snapshots",
-      href: canReadFinance ? "/dashboard/finance" : undefined,
-      icon: Wallet,
     },
     {
       label: "Total orders",
@@ -271,6 +234,13 @@ export default async function DashboardPage() {
       icon: Package,
     },
     {
+      label: "Customers",
+      value: !canReadCustomers || customersError || customerCount === null ? "—" : customerCount.toLocaleString(),
+      note: "Registered buyer accounts",
+      href: canReadCustomers ? "/dashboard/users" : undefined,
+      icon: UsersRound,
+    },
+    {
       label: "Vendor earnings",
       value: !canReadVendorEarnings || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.vendorEarningsKobo),
       note: "Gross earnings, not settled",
@@ -283,17 +253,18 @@ export default async function DashboardPage() {
     <div className="page-content dashboard-overview">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">SpaciMore Centre</p>
-          <h1>Super Admin Dashboard</h1>
-          <p className="page-description">Monitor marketplace activity, operations and platform performance.</p>
+          <p className="eyebrow">SpaciMore Marketplace</p>
+          <h1>Marketplace Dashboard</h1>
+          <p className="page-description">Manage marketplace customers, vendors, products and operations.</p>
         </div>
+        <Link className="overview-link" href="/dashboard">SpaciMore Overview <span aria-hidden="true">→</span></Link>
       </div>
 
-      <section aria-labelledby="overview-metrics-title" className="overview-section">
+      <section aria-labelledby="marketplace-metrics-title" className="overview-section">
         <div className="overview-section-heading">
-          <div><h2 id="overview-metrics-title">Spacimore overview</h2><p>Live financial and operational metrics</p></div>
+          <div><h2 id="marketplace-metrics-title">Marketplace overview</h2><p>Live financial and operational metrics</p></div>
         </div>
-        <div className="metric-grid" id="overview-metrics">
+        <div className="metric-grid" id="marketplace-metrics">
           {metrics.map((metric, index) => {
             const Icon = metric.icon;
             return (
@@ -339,7 +310,7 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <div className="revenue-performance-grid">
+      <div className="revenue-performance-grid marketplace-revenue-grid">
         <section aria-labelledby="revenue-chart-title" className="panel revenue-panel">
           <div className="panel-heading">
             <div><h2 id="revenue-chart-title">Revenue performance</h2><p>Latest paid order totals in NGN, shown chronologically</p></div>
@@ -369,103 +340,7 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section aria-labelledby="module-performance-title" className="panel module-performance-panel">
-          <div className="module-performance-heading">
-            <div>
-              <h2 id="module-performance-title">Six-module performance</h2>
-              <p>Live metrics and connected data sources</p>
-            </div>
-            <span className="module-performance-badge">{connectedModuleCount} of 6 connected</span>
-          </div>
-          <p className="module-performance-note">Bars show data availability, not revenue share.</p>
-          <div className="module-performance-list">
-            {moduleCards.map((module, index) => {
-              const Icon = module.icon;
-              const connected = module.state === "connected";
-              return (
-                <div className={`module-performance-row module-performance-row-${index}`} key={module.label}>
-                  <div className="module-performance-topline">
-                    <span className="module-performance-name"><Icon aria-hidden="true" size={17} />{module.label}</span>
-                    <strong>{module.value}</strong>
-                  </div>
-                  <div
-                    aria-label={`${module.label} data availability`}
-                    aria-valuemax={100}
-                    aria-valuemin={0}
-                    aria-valuenow={connected ? 100 : 0}
-                    aria-valuetext={module.state}
-                    className="module-performance-meter"
-                    role="progressbar"
-                  >
-                    <span className={connected ? "connected" : ""} />
-                  </div>
-                  <div className="module-performance-detail">
-                    <span>{connected ? module.detail : "Module metrics unavailable"}</span>
-                    <span>{connected ? "Connected" : module.state === "restricted" ? "Restricted" : module.state === "unavailable" ? "Unavailable" : "Not connected"}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
       </div>
-
-      <section aria-labelledby="business-modules-title" className="panel business-module-panel" id="business-modules">
-        <div className="business-module-heading">
-          <div>
-            <h2 id="business-modules-title">Six Business Modules Overview</h2>
-            <p>Module counts and data-connection status across the platform&apos;s major functions</p>
-          </div>
-        </div>
-        <nav aria-label="Dashboard sections" className="module-tabs">
-          <a aria-current="location" href="#business-modules">All Modules</a>
-          <a href="#recent-food-activity">Activity</a>
-          <a href="#pending-approvals">Approvals</a>
-        </nav>
-        <div className="business-module-grid">
-          {moduleCards.map((module, index) => {
-            const Icon = module.icon;
-            const cardContent = (
-              <>
-                <div className="business-module-card-top">
-                  <h3>{module.label}</h3>
-                  <span className={`business-module-icon business-module-icon-${index}`} aria-hidden="true">
-                    <Icon size={20} strokeWidth={1.8} />
-                  </span>
-                </div>
-                <strong className="business-module-value">{module.value}</strong>
-                <p>{module.detail}</p>
-                <div
-                  aria-label={`${module.label} data connection`}
-                  aria-valuemax={100}
-                  aria-valuemin={0}
-                  aria-valuenow={module.state === "connected" ? 100 : 0}
-                  aria-valuetext={module.state}
-                  className="module-progress"
-                  role="progressbar"
-                >
-                  <span className={module.state === "connected" ? "connected" : ""} />
-                </div>
-                <small>
-                  {module.state === "connected" ? "Live data connected" : null}
-                  {module.state === "restricted" ? "Restricted" : null}
-                  {module.state === "unavailable" ? "Data unavailable" : null}
-                  {module.state === "not-connected" ? "Not connected" : null}
-                </small>
-              </>
-            );
-            return module.href ? (
-              <Link className="business-module-card" href={module.href} key={module.label}>
-                {cardContent}
-              </Link>
-            ) : (
-              <article className="business-module-card" key={module.label}>
-                {cardContent}
-              </article>
-            );
-          })}
-        </div>
-      </section>
 
       <section aria-labelledby="activity-title" className="overview-activity">
         <div className="overview-section-heading">
@@ -527,20 +402,6 @@ export default async function DashboardPage() {
               ) : <p className="collection-message">No vendor applications are awaiting review.</p>}
             </section>
           ) : null}
-        </div>
-      </section>
-
-      <section aria-labelledby="recent-food-title" className="panel food-activity-panel" id="recent-food-activity">
-        <div className="panel-heading">
-          <div><h2 id="recent-food-title">Recent Food Activity</h2><p>Food marketplace events and listing updates</p></div>
-        </div>
-        <div className="table-scroll">
-          <table>
-            <thead><tr><th>Activity</th><th>User</th><th>Module</th><th>Status</th><th>Date</th></tr></thead>
-            <tbody>
-              <tr><td className="collection-message" colSpan={5}>Food activity is not connected to this admin yet.</td></tr>
-            </tbody>
-          </table>
         </div>
       </section>
 

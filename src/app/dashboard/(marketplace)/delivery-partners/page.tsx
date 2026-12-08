@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { saveDeliveryPartnerAction } from "@/app/dashboard/delivery-partners/actions";
+import { saveDeliveryPartnerAction } from "@/app/dashboard/(marketplace)/delivery-partners/actions";
 import { requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { parseDeliveryPartners } from "@/lib/shipments";

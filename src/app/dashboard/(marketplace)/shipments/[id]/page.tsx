@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { updateShipmentDetailsAction, updateShipmentStatusAction } from "@/app/dashboard/shipments/actions";
+import { updateShipmentDetailsAction, updateShipmentStatusAction } from "@/app/dashboard/(marketplace)/shipments/actions";
 import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import {
