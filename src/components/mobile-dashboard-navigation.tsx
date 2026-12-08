@@ -1,0 +1,307 @@
+"use client";
+
+import { signOutAction } from "@/app/actions";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BadgeCheck,
+  Bell,
+  CalendarDays,
+  ClipboardList,
+  Inbox,
+  Menu,
+  MapPin,
+  Package,
+  Tags,
+  Truck,
+  UserRound,
+  X,
+  Zap,
+} from "lucide-react";
+import type { Permission } from "@/lib/auth/permissions";
+import { SidebarNav } from "@/components/sidebar-nav";
+
+type MobilePanel = "inbox" | "quick-action" | "account";
+
+const quickActions: Array<{
+  label: string;
+  href: string;
+  permission: Permission;
+  icon: typeof ClipboardList;
+}> = [
+  { label: "Review orders", href: "/dashboard/orders", permission: "orders.read", icon: ClipboardList },
+  { label: "Review vendor applications", href: "/dashboard/vendors?status=pending", permission: "vendors.read", icon: BadgeCheck },
+  { label: "Review products", href: "/dashboard/products?status=pending", permission: "products.read", icon: Package },
+  { label: "Manage categories", href: "/dashboard/categories", permission: "categories.manage", icon: Tags },
+  { label: "Manage shipments", href: "/dashboard/shipments", permission: "shipments.read", icon: Truck },
+];
+
+function ProfileAvatar({
+  avatarUrl,
+  email,
+}: {
+  avatarUrl?: string;
+  email: string;
+}) {
+  const initial = email.slice(0, 1).toUpperCase() || "A";
+
+  return (
+    <span
+      aria-hidden={avatarUrl ? undefined : true}
+      aria-label={avatarUrl ? "Administrator profile photo" : undefined}
+      className="mobile-profile-avatar"
+      role={avatarUrl ? "img" : undefined}
+      style={{ backgroundImage: avatarUrl ? `url(${JSON.stringify(avatarUrl)})` : undefined }}
+    >
+      {avatarUrl ? null : initial}
+    </span>
+  );
+}
+
+export function MobileNavigation({
+  allowedPermissions,
+  email,
+  avatarUrl,
+}: {
+  allowedPermissions: readonly Permission[];
+  email: string;
+  avatarUrl?: string;
+}) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activePanel, setActivePanel] = useState<MobilePanel | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const panelTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const panelCloseButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeMenu = useCallback(() => {
+    setIsMenuOpen(false);
+    menuTriggerRef.current?.focus();
+  }, []);
+
+  const closePanel = useCallback(() => {
+    setActivePanel(null);
+    panelTriggerRef.current?.focus();
+  }, []);
+
+  const openMenu = (trigger: HTMLButtonElement) => {
+    menuTriggerRef.current = trigger;
+    setIsMenuOpen(true);
+  };
+
+  const openPanel = (panel: MobilePanel, trigger: HTMLButtonElement) => {
+    panelTriggerRef.current = trigger;
+    setActivePanel(panel);
+  };
+
+  useEffect(() => {
+    if (!isMenuOpen && !activePanel) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (isMenuOpen) closeMenu();
+      else closePanel();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    if (isMenuOpen) drawerCloseButtonRef.current?.focus();
+    else panelCloseButtonRef.current?.focus();
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activePanel, closeMenu, closePanel, isMenuOpen]);
+
+  const availableQuickActions = quickActions.filter(({ permission }) =>
+    allowedPermissions.includes(permission),
+  );
+  const panelTitle = activePanel === "quick-action"
+    ? "Quick actions"
+    : activePanel === "account"
+      ? "Account"
+      : "Inbox";
+
+  return (
+    <div className="mobile-navigation">
+      <header className="mobile-app-header">
+        <div className="mobile-header-topline">
+          <button
+            aria-controls="mobile-navigation-drawer"
+            aria-expanded={isMenuOpen}
+            aria-label="Open navigation menu"
+            className="mobile-header-menu"
+            onClick={(event) => openMenu(event.currentTarget)}
+            type="button"
+          >
+            <Menu aria-hidden="true" size={21} />
+          </button>
+          <div className="mobile-header-actions">
+            <Link
+              aria-label="View operational alerts"
+              className="mobile-header-icon"
+              href="/dashboard#operational-alerts-title"
+            >
+              <Bell aria-hidden="true" size={19} />
+            </Link>
+            <button
+              aria-label="Open account menu"
+              className="mobile-avatar-button"
+              onClick={(event) => openPanel("account", event.currentTarget)}
+              type="button"
+            >
+              <ProfileAvatar avatarUrl={avatarUrl} email={email} />
+            </button>
+          </div>
+        </div>
+        <div className="mobile-header-meta">
+          <span className="topbar-chip"><MapPin aria-hidden="true" size={15} /> Nigeria</span>
+          <span className="topbar-chip">
+            <CalendarDays aria-hidden="true" size={15} />
+            {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date())}
+          </span>
+          <span className="mobile-header-status"><i aria-hidden="true" /> Marketplace administration</span>
+        </div>
+      </header>
+
+      {isMenuOpen ? (
+        <div className="mobile-nav-overlay">
+          <button
+            aria-label="Close navigation menu"
+            className="mobile-nav-backdrop"
+            onClick={closeMenu}
+            tabIndex={-1}
+            type="button"
+          />
+          <aside
+            aria-labelledby="mobile-navigation-title"
+            aria-modal="true"
+            className="mobile-nav-drawer"
+            id="mobile-navigation-drawer"
+            role="dialog"
+          >
+            <div className="mobile-nav-heading">
+              <h2 id="mobile-navigation-title">Navigation</h2>
+              <button
+                aria-label="Close navigation menu"
+                className="mobile-nav-close"
+                onClick={closeMenu}
+                ref={drawerCloseButtonRef}
+                type="button"
+              >
+                <X aria-hidden="true" size={20} />
+              </button>
+            </div>
+            <Link className="sidebar-brand" href="/dashboard" onClick={closeMenu}>
+              <span className="brand-symbol">S</span>
+              <span>SpaciMore<span className="brand-admin"> Marketplace</span></span>
+            </Link>
+            <SidebarNav allowedPermissions={allowedPermissions} onNavigate={closeMenu} />
+          </aside>
+        </div>
+      ) : null}
+
+      {activePanel ? (
+        <div className="mobile-sheet-overlay">
+          <button
+            aria-label={`Close ${panelTitle.toLowerCase()} panel`}
+            className="mobile-sheet-backdrop"
+            onClick={closePanel}
+            tabIndex={-1}
+            type="button"
+          />
+          <section
+            aria-labelledby="mobile-action-sheet-title"
+            aria-modal="true"
+            className="mobile-action-sheet"
+            id="mobile-action-sheet"
+            role="dialog"
+          >
+            <div className="mobile-nav-heading">
+              <h2 id="mobile-action-sheet-title">{panelTitle}</h2>
+              <button
+                aria-label={`Close ${panelTitle.toLowerCase()} panel`}
+                className="mobile-nav-close"
+                onClick={closePanel}
+                ref={panelCloseButtonRef}
+                type="button"
+              >
+                <X aria-hidden="true" size={20} />
+              </button>
+            </div>
+            {activePanel === "inbox" ? (
+              <p className="mobile-inbox-message" role="status">Inbox is not connected yet.</p>
+            ) : null}
+            {activePanel === "quick-action" ? (
+              availableQuickActions.length ? (
+                <div className="mobile-quick-actions">
+                  {availableQuickActions.map(({ href, icon: Icon, label }) => (
+                    <Link className="mobile-action-link" href={href} key={href} onClick={closePanel}>
+                      <Icon aria-hidden="true" size={18} />
+                      <span>{label}</span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="mobile-inbox-message" role="status">No quick actions are available for your role.</p>
+              )
+            ) : null}
+            {activePanel === "account" ? (
+              <>
+                <div className="mobile-account-details">
+                  <ProfileAvatar avatarUrl={avatarUrl} email={email} />
+                  <div>
+                    <strong>Administrator</strong>
+                    <span>{email || "Admin account"}</span>
+                  </div>
+                </div>
+                <form action={signOutAction}>
+                  <button className="mobile-account-signout" type="submit">Sign out</button>
+                </form>
+              </>
+            ) : null}
+          </section>
+        </div>
+      ) : null}
+
+      <nav aria-label="Mobile navigation" className="mobile-bottom-nav">
+        <button
+          aria-controls="mobile-navigation-drawer"
+          aria-expanded={isMenuOpen}
+          className="mobile-bottom-nav-item"
+          onClick={(event) => openMenu(event.currentTarget)}
+          type="button"
+        >
+          <Menu aria-hidden="true" size={20} />
+          <span>Menu</span>
+        </button>
+        <button
+          aria-controls="mobile-action-sheet"
+          aria-expanded={activePanel === "inbox"}
+          className="mobile-bottom-nav-item"
+          onClick={(event) => openPanel("inbox", event.currentTarget)}
+          type="button"
+        >
+          <Inbox aria-hidden="true" size={20} />
+          <span>Inbox</span>
+        </button>
+        <button
+          aria-controls="mobile-action-sheet"
+          aria-expanded={activePanel === "quick-action"}
+          className="mobile-bottom-nav-item"
+          onClick={(event) => openPanel("quick-action", event.currentTarget)}
+          type="button"
+        >
+          <Zap aria-hidden="true" size={20} />
+          <span>Quick Action</span>
+        </button>
+        <button
+          aria-controls="mobile-action-sheet"
+          aria-expanded={activePanel === "account"}
+          className="mobile-bottom-nav-item"
+          onClick={(event) => openPanel("account", event.currentTarget)}
+          type="button"
+        >
+          <UserRound aria-hidden="true" size={20} />
+          <span>Account</span>
+        </button>
+      </nav>
+    </div>
+  );
+}

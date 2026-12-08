@@ -221,9 +221,9 @@ export default function LoginPage() {
           ) : (
             <PhoneLoginForm />
           )}
-          <p className="login-footnote">Access is limited to authorized administrators.</p>
+          
         </div>
-        <p className="login-copyright">© SPACIMORE</p>
+        
       </section>
       <aside className="login-promo" aria-label="Marketplace administration">
         <p className="login-promo-kicker">Your Preferred Marketplace</p>

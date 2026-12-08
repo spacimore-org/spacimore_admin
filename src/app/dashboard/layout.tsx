@@ -3,6 +3,16 @@ import { hasPermission, permissionNames } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import "./dashboard.css";
 
+function httpAvatarUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default async function DashboardLayout({
   children,
 }: Readonly<{
@@ -18,6 +28,7 @@ export default async function DashboardLayout({
   const allowedPermissions = permissionResults
     .filter(({ granted }) => granted)
     .map(({ permission }) => permission);
+  const avatarUrl = httpAvatarUrl(user.user_metadata?.avatar_url ?? user.user_metadata?.picture);
 
-  return <AdminShell email={user.email ?? ""} allowedPermissions={allowedPermissions}>{children}</AdminShell>;
+  return <AdminShell avatarUrl={avatarUrl} email={user.email ?? ""} allowedPermissions={allowedPermissions}>{children}</AdminShell>;
 }

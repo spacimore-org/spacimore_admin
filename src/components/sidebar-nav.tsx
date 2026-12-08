@@ -61,7 +61,13 @@ const items: Array<{
   { href: "/dashboard/categories", label: "Categories", icon: Tags, group: "Administration", permission: "categories.manage" },
 ];
 
-export function SidebarNav({ allowedPermissions }: { allowedPermissions: readonly Permission[] }) {
+export function SidebarNav({
+  allowedPermissions,
+  onNavigate,
+}: {
+  allowedPermissions: readonly Permission[];
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const visibleItems = items.filter((item) => {
     if (!item.permission) return true;
@@ -89,6 +95,7 @@ export function SidebarNav({ allowedPermissions }: { allowedPermissions: readonl
                       aria-current={active && item.highlight !== false ? "page" : undefined}
                       className={`sidebar-link${active && item.highlight !== false ? " active" : ""}`}
                       href={item.href}
+                      onClick={onNavigate}
                     >
                       <span className="nav-glyph" aria-hidden="true"><Icon size={18} strokeWidth={1.8} /></span>
                       {item.label}
