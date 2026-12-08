@@ -8,7 +8,7 @@ test("overview loads live paid financial and operational metrics", () => {
   const page = read("src/app/dashboard/(marketplace)/marketplace/page.tsx");
   const finance = read("src/lib/admin-finance.ts");
 
-  assert.match(page, /getPaidFinancialTotals\(supabase\)/);
+  assert.match(page, /getPaidFinancialTotals\(supabase, true\)/);
   assert.match(page, /\.select\("id", \{ count: "exact", head: true \}\)/);
   assert.match(page, /\.eq\("payment_status", "paid"\)/);
   assert.match(page, /\.or\("status\.in\.\(pending,paid\),stock_conflict\.eq\.true"\)/);
@@ -40,7 +40,7 @@ test("overview applies server-side permissions and reports unavailable metrics h
   assert.match(page, /!canReadFinance \|\| financeResult\.error \|\| !financialTotals \? "—"/);
   assert.match(page, /!canReadVendorEarnings \|\| financeResult\.error \|\| !financialTotals \? "—"/);
   assert.match(page, /Unable to load dashboard financial totals/);
-  assert.match(page, /Gross earnings, not settled/);
+  assert.match(page, /External vendor earnings; excludes SpaciMore Official Store/);
   for (const route of ["/dashboard/orders", "/dashboard/finance", "/dashboard/fulfillment", "/dashboard/shipments"]) {
     assert.ok(page.includes(`href="${route}"`) || page.includes(`href={canReadOrders ? "${route}"`));
   }
@@ -75,6 +75,10 @@ test("sidebar separates system navigation from marketplace operations", () => {
   assert.match(sidebar, /label: "Overview"/);
   assert.doesNotMatch(sidebar, /label: "Dashboard"/);
   assert.match(sidebar, /label: "Marketplace", icon: Store/);
+  assert.match(sidebar, /href: "\/dashboard\/products"[\s\S]*label: "Vendor products"/);
+  assert.match(sidebar, /href: "\/dashboard\/products\/platform"[\s\S]*label: "SpaciMore Store"/);
+  assert.match(sidebar, /activeWhen: \(pathname\) => pathname === "\/dashboard\/products"/);
+  assert.match(sidebar, /pathname\.startsWith\("\/dashboard\/products\/platform"\)/);
   assert.match(sidebar, /itemsByArea: Record<DashboardArea, NavItem\[]>/);
   assert.match(sidebar, /label: "System Settings".*disabled: true/);
   for (const label of ["Accommodation", "Food", "Events", "Free Giveaways", "Community Networking", "Banner Ad", "Ads Management"]) {

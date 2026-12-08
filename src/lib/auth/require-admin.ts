@@ -31,7 +31,18 @@ export async function requireSuperAdmin() {
   return user;
 }
 
+export async function requireCatalogManagement() {
+  const { user, role } = await getAdminSession();
+  if (role !== "super_admin" && role !== "catalog_manager") redirect("/access-denied");
+  return user;
+}
+
 export async function hasSuperAdminRole() {
   const { role } = await getAdminSession();
   return role === "super_admin";
+}
+
+export async function hasCatalogManagementRole() {
+  const { role } = await getAdminSession();
+  return role === "super_admin" || role === "catalog_manager";
 }

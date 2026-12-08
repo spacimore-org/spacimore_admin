@@ -4,7 +4,6 @@ export type AdminProductInput = {
   priceKobo: number;
   stockQuantity: number;
   categoryId: string | null;
-  submitForReview: boolean;
 };
 
 export type ProductImageKind = {
@@ -73,8 +72,7 @@ export function parseAdminProductForm(formData: FormData): { input: AdminProduct
   if (priceKobo === null) return { error: "Enter a valid price in naira, for example 18500 or 18500.50." };
   if (!/^\d{1,6}$/.test(stockText)) return { error: "Enter the stock quantity as a whole number." };
   if (categoryId && !isUuid(categoryId)) return { error: "Choose a valid category." };
-  const intent = formData.get("intent");
-  if (intent !== "draft" && intent !== "submit") return { error: "Choose whether to save a draft or submit for review." };
+  if (formData.get("intent") !== "publish") return { error: "Choose publish to save this product." };
 
   return {
     input: {
@@ -83,7 +81,6 @@ export function parseAdminProductForm(formData: FormData): { input: AdminProduct
       priceKobo,
       stockQuantity: Number(stockText),
       categoryId: categoryId || null,
-      submitForReview: intent === "submit",
     },
   };
 }

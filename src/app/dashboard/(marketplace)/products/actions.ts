@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth/permissions";
-import { requireSuperAdmin } from "@/lib/auth/require-admin";
+import { requireCatalogManagement, requireSuperAdmin } from "@/lib/auth/require-admin";
 import { createClient } from "@/lib/supabase/server";
+import { loadPlatformStore } from "@/lib/platform-store";
 import {
   detectProductImageKind,
   getProductImageFiles,
@@ -38,14 +39,14 @@ async function validateAdminImages(formData: FormData): Promise<{ images: Valida
 
 async function uploadAdminProductImages(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  vendorId: string,
+  storeId: string,
   productId: string,
   startPosition: number,
   images: ValidatedImage[],
 ) {
   const errors: string[] = [];
   for (const [index, image] of images.entries()) {
-    const path = `${vendorId}/${productId}/${crypto.randomUUID()}.${image.kind.extension}`;
+    const path = `${storeId}/${productId}/${crypto.randomUUID()}.${image.kind.extension}`;
     const { error: uploadError } = await supabase.storage
       .from("product-images")
       .upload(path, image.bytes, { contentType: image.kind.mime, upsert: false });
@@ -70,15 +71,16 @@ async function uploadAdminProductImages(
 function revalidateProductPages(productId?: string) {
   revalidatePath("/dashboard/marketplace");
   revalidatePath("/dashboard/products");
+  revalidatePath("/dashboard/products/platform");
   if (productId) revalidatePath(`/dashboard/products/${productId}/edit`);
 }
 
 function productRpcError(error: { code?: string }) {
-  if (error.code === "42501") return "You do not have permission to manage products.";
-  if (error.code === "23503") return "The selected vendor or category is no longer available.";
-  if (error.code === "P0002") return "This product no longer exists.";
+  if (error.code === "42501") return "You do not have permission to manage SpaciMore products.";
+  if (error.code === "23503") return "The selected category or SpaciMore Official Store is no longer available.";
+  if (error.code === "P0002") return "SpaciMore Official Store or this product is not available.";
   if (error.code === "22023") return "This product cannot be changed in its current state.";
-  return "The product could not be saved. Check that the product-management migration is applied.";
+  return "The product could not be saved. Check that the official-store migration is applied.";
 }
 
 function isProductRemovalResult(value: unknown): value is ProductRemovalResult {
@@ -117,7 +119,7 @@ export async function reviewProductAction(
 
   if (error) {
     if (error.code === "42501") return { error: "You do not have permission to review products." };
-    if (error.code === "22023") return { error: "Only pending products can be reviewed." };
+    if (error.code === "22023") return { error: "Only pending vendor products can be reviewed." };
     return { error: "The decision could not be saved. Check that the catalog migrations are applied." };
   }
 
@@ -129,46 +131,47 @@ export async function createAdminProductAction(
   previousState: AdminProductState,
   formData: FormData,
 ): Promise<AdminProductState> {
-  await requireSuperAdmin();
-  const vendorId = formData.get("vendorId");
-  if (typeof vendorId !== "string" || !isUuid(vendorId)) {
-    return { error: "Choose a valid approved vendor." };
-  }
+  await requireCatalogManagement();
   const parsed = parseAdminProductForm(formData);
   if ("error" in parsed) return { error: parsed.error };
   const validatedImages = await validateAdminImages(formData);
   if ("error" in validatedImages) return { error: validatedImages.error };
 
   const supabase = await createClient();
+  const { store, error: storeError } = await loadPlatformStore(supabase);
+  if (storeError) {
+    console.error("Unable to load SpaciMore Official Store for product creation.", storeError);
+    return { error: "SpaciMore Official Store could not be loaded. Refresh and try again." };
+  }
+  if (!store) return { error: "A super admin must configure SpaciMore Official Store before adding products." };
+
   const { input } = parsed;
-  const { data: productId, error } = await supabase.rpc("admin_create_product", {
-    p_vendor_id: vendorId,
+  const { data: productId, error } = await supabase.rpc("admin_create_platform_product", {
     p_category_id: input.categoryId,
     p_name: input.name,
     p_description: input.description,
     p_price_kobo: input.priceKobo,
     p_stock_quantity: input.stockQuantity,
-    p_submit_for_review: input.submitForReview,
   });
   if (error || typeof productId !== "string" || !uuidPattern.test(productId)) {
-    console.error("Unable to create an admin-managed product.", error);
+    console.error("Unable to create a SpaciMore Official Store product.", error);
     return { error: error ? productRpcError(error) : "The product could not be saved. Please try again." };
   }
 
   const imageResult = await uploadAdminProductImages(
     supabase,
-    vendorId,
+    store.user_id,
     productId,
     0,
     validatedImages.images,
   );
   revalidateProductPages(productId);
   if (imageResult.errors.length) {
-    console.error("Some product images could not be uploaded.", imageResult.errors);
-    return { error: `Product saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded.` };
+    console.error("Some official-store product images could not be uploaded.", imageResult.errors);
+    return { error: `Product published, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded.` };
   }
   return {
-    done: input.submitForReview ? "Product submitted for review." : "Product saved as a draft.",
+    done: "Product published directly to the Marketplace.",
     nonce: (previousState.nonce ?? 0) + 1,
   };
 }
@@ -177,7 +180,7 @@ export async function updateAdminProductAction(
   previousState: AdminProductState,
   formData: FormData,
 ): Promise<AdminProductState> {
-  await requireSuperAdmin();
+  await requireCatalogManagement();
   const productId = formData.get("productId");
   if (typeof productId !== "string" || !isUuid(productId)) {
     return { error: "This product could not be identified." };
@@ -190,16 +193,24 @@ export async function updateAdminProductAction(
   if ("error" in removals) return { error: removals.error };
 
   const supabase = await createClient();
+  const { store, error: storeError } = await loadPlatformStore(supabase);
+  if (storeError) {
+    console.error("Unable to load SpaciMore Official Store for product editing.", storeError);
+    return { error: "SpaciMore Official Store could not be loaded. Refresh and try again." };
+  }
+  if (!store) return { error: "SpaciMore Official Store is not configured." };
+
   const { data: product, error: productError } = await supabase
     .from("products")
     .select("id, vendor_id, status")
     .eq("id", productId)
+    .eq("vendor_id", store.user_id)
     .maybeSingle();
   if (productError) {
-    console.error("Unable to load a product for admin editing.", productError);
+    console.error("Unable to load a SpaciMore product for editing.", productError);
     return { error: "The product could not be loaded. Please try again." };
   }
-  if (!product) return { error: "This product no longer exists." };
+  if (!product) return { error: "This SpaciMore product no longer exists." };
 
   const { data: existingImages, error: imagesError } = await supabase
     .from("product_images")
@@ -207,7 +218,7 @@ export async function updateAdminProductAction(
     .eq("product_id", productId)
     .order("position", { ascending: true });
   if (imagesError) {
-    console.error("Unable to load product images for admin editing.", imagesError);
+    console.error("Unable to load product images for official-store editing.", imagesError);
     return { error: "Product images could not be loaded. Please try again." };
   }
   const currentImages = existingImages ?? [];
@@ -221,17 +232,16 @@ export async function updateAdminProductAction(
   }
 
   const { input } = parsed;
-  const { error: updateError } = await supabase.rpc("admin_update_product", {
+  const { error: updateError } = await supabase.rpc("admin_update_platform_product", {
     p_product_id: productId,
     p_category_id: input.categoryId,
     p_name: input.name,
     p_description: input.description,
     p_price_kobo: input.priceKobo,
     p_stock_quantity: input.stockQuantity,
-    p_submit_for_review: input.submitForReview,
   });
   if (updateError) {
-    console.error("Unable to update an admin-managed product.", updateError);
+    console.error("Unable to update a SpaciMore Official Store product.", updateError);
     return { error: productRpcError(updateError) };
   }
 
@@ -243,7 +253,7 @@ export async function updateAdminProductAction(
       .in("id", removals.ids)
       .select("id");
     if (deleteRowsError || deletedImages?.length !== removals.ids.length) {
-      console.error("Unable to remove selected product image records.", deleteRowsError);
+      console.error("Unable to remove selected official-store product image records.", deleteRowsError);
       revalidateProductPages(productId);
       return { error: "Product details were saved, but selected images could not be removed." };
     }
@@ -251,7 +261,7 @@ export async function updateAdminProductAction(
       .from("product-images")
       .remove(imagesToRemove.map(({ storage_path }) => storage_path));
     if (storageDeleteError) {
-      console.error("Unable to remove product image files.", storageDeleteError);
+      console.error("Unable to remove official-store product image files.", storageDeleteError);
       revalidateProductPages(productId);
       return { error: "Product details were saved, but some old image files could not be cleaned up." };
     }
@@ -259,20 +269,18 @@ export async function updateAdminProductAction(
 
   const imageResult = await uploadAdminProductImages(
     supabase,
-    product.vendor_id,
+    store.user_id,
     productId,
     currentImages.length,
     validatedImages.images,
   );
   revalidateProductPages(productId);
   if (imageResult.errors.length) {
-    console.error("Some product images could not be uploaded.", imageResult.errors);
+    console.error("Some official-store product images could not be uploaded.", imageResult.errors);
     return { error: `Product details saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded.` };
   }
   return {
-    done: product.status === "live" || product.status === "pending" || input.submitForReview
-      ? "Product updated and submitted for review."
-      : "Product updated as a draft.",
+    done: "Product updated and published.",
     nonce: (previousState.nonce ?? 0) + 1,
   };
 }
@@ -281,7 +289,7 @@ export async function changeAdminProductStatusAction(
   previousState: AdminProductState,
   formData: FormData,
 ): Promise<AdminProductState> {
-  await requireSuperAdmin();
+  await requireCatalogManagement();
   const productId = formData.get("productId");
   const intent = formData.get("intent");
   if (typeof productId !== "string" || !isUuid(productId)) {
@@ -293,25 +301,25 @@ export async function changeAdminProductStatusAction(
 
   const supabase = await createClient();
   if (intent === "restore") {
-    const { error } = await supabase.rpc("admin_restore_product", { p_product_id: productId });
+    const { error } = await supabase.rpc("admin_restore_platform_product", { p_product_id: productId });
     if (error) {
-      console.error("Unable to restore an admin-managed product.", error);
+      console.error("Unable to restore a SpaciMore product.", error);
       return { error: productRpcError(error) };
     }
     revalidateProductPages(productId);
-    return { done: "Product restored as a draft.", nonce: (previousState.nonce ?? 0) + 1 };
+    return { done: "Product restored and published.", nonce: (previousState.nonce ?? 0) + 1 };
   }
 
-  const { data, error } = await supabase.rpc("admin_remove_product", { p_product_id: productId });
+  const { data, error } = await supabase.rpc("admin_remove_platform_product", { p_product_id: productId });
   if (error || !isProductRemovalResult(data)) {
-    console.error("Unable to remove an admin-managed product.", error);
+    console.error("Unable to remove a SpaciMore product.", error);
     return { error: error ? productRpcError(error) : "The product removal result was invalid. Please refresh and try again." };
   }
 
   if (data.storage_paths.length) {
     const { error: storageError } = await supabase.storage.from("product-images").remove(data.storage_paths);
     if (storageError) {
-      console.error("Product was removed from the catalog, but image cleanup failed.", storageError);
+      console.error("A SpaciMore product was removed, but image cleanup failed.", storageError);
       revalidateProductPages(productId);
       return { error: "Product removed from the catalog, but some image files could not be cleaned up." };
     }
@@ -322,4 +330,29 @@ export async function changeAdminProductStatusAction(
     done: data.disposition === "deleted" ? "Unpublished product permanently removed." : "Product archived.",
     nonce: (previousState.nonce ?? 0) + 1,
   };
+}
+
+export async function configurePlatformStoreAction(
+  previousState: AdminProductState,
+  formData: FormData,
+): Promise<AdminProductState> {
+  await requireSuperAdmin();
+  const vendorId = formData.get("vendorId");
+  if (typeof vendorId !== "string" || !isUuid(vendorId)) {
+    return { error: "Choose an eligible SpaciMore Official Store account." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_platform_store", { p_vendor_id: vendorId });
+  if (error) {
+    console.error("Unable to configure SpaciMore Official Store.", error);
+    if (error.code === "42501") return { error: "Only a super admin can configure the official store." };
+    if (error.code === "22023") return { error: "An official store has already been configured." };
+    if (error.code === "23503") return { error: "This account is not eligible. It must be approved, named SpaciMore Official Store, and have no existing products." };
+    return { error: "The official store could not be configured. Check that the official-store migration is applied." };
+  }
+
+  revalidatePath("/dashboard/products");
+  revalidatePath("/dashboard/products/platform");
+  return { done: "SpaciMore Official Store configured.", nonce: (previousState.nonce ?? 0) + 1 };
 }

@@ -31,6 +31,7 @@ type NavItem = {
   permission?: Permission;
   disabled?: boolean;
   highlight?: boolean;
+  activeWhen?: (pathname: string) => boolean;
 };
 
 const itemsByArea: Record<DashboardArea, NavItem[]> = {
@@ -45,7 +46,24 @@ const itemsByArea: Record<DashboardArea, NavItem[]> = {
     { href: "/dashboard/marketplace", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
     { href: "/dashboard/users", label: "Customers", icon: UsersRound, group: "Marketplace", permission: "users.read" },
     { href: "/dashboard/vendors", label: "Vendors", icon: BadgeCheck, group: "Marketplace", permission: "vendors.read" },
-    { href: "/dashboard/products", label: "Products", icon: Package, group: "Marketplace", permission: "products.read" },
+    {
+      href: "/dashboard/products",
+      label: "Vendor products",
+      icon: Package,
+      group: "Marketplace",
+      permission: "products.read",
+      activeWhen: (pathname) => pathname === "/dashboard/products",
+    },
+    {
+      href: "/dashboard/products/platform",
+      label: "SpaciMore Store",
+      icon: Store,
+      group: "Marketplace",
+      permission: "products.read",
+      activeWhen: (pathname) => pathname.startsWith("/dashboard/products/platform")
+        || pathname === "/dashboard/products/new"
+        || /^\/dashboard\/products\/[^/]+\/edit$/.test(pathname),
+    },
     { href: "/dashboard/categories", label: "Categories", icon: Tags, group: "Marketplace", permission: "categories.manage" },
     { href: "/dashboard/orders", label: "Orders", icon: ClipboardList, group: "Operations", permission: "orders.read" },
     { href: "/dashboard/fulfillment", label: "Fulfillment", icon: PackageCheck, group: "Operations", permission: "orders.read" },
@@ -79,7 +97,9 @@ export function SidebarNav({
         </Link>
       ) : null}
       {visibleItems.map((item, index) => {
-        const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+        const active = item.activeWhen
+          ? item.activeWhen(pathname)
+          : pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
         const Icon = item.icon;
         return (
           <div key={`${item.group}-${item.label}`}>

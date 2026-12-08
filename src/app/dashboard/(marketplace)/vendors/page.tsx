@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/permissions";
+import { loadPlatformStore } from "@/lib/platform-store";
 import { createClient } from "@/lib/supabase/server";
 
 const filters = [
@@ -22,12 +23,17 @@ export default async function VendorsPage({
   const { status } = await searchParams;
   const activeFilter = filters.find(({ value }) => value === status)?.value ?? "pending";
   const supabase = await createClient();
+  const { store, error: storeError } = await loadPlatformStore(supabase);
   let query = supabase
     .from("vendor_profiles")
     .select("user_id, seller_type, legal_full_name, business_name, store_name, contact_email, verification_status, created_at")
     .order("created_at", { ascending: false });
+  if (store) query = query.neq("user_id", store.user_id);
   if (activeFilter !== "all") query = query.eq("verification_status", activeFilter);
-  const { data: vendors, error } = await query;
+  const vendorResult = storeError ? null : await query;
+  const vendors = vendorResult?.data ?? null;
+  const error = storeError || vendorResult?.error;
+  const errorCode = typeof error === "object" && error !== null && "code" in error ? error.code : null;
 
   if (error) console.error("Unable to load vendor applications.", error);
 
@@ -55,7 +61,7 @@ export default async function VendorsPage({
             <tbody>
               {error ? (
                 <tr><td className="collection-message" colSpan={6} role="alert">
-                  {error.code === "PGRST205" || error.code === "42P01" || error.code === "42501"
+                  {errorCode === "PGRST205" || errorCode === "42P01" || errorCode === "42501"
                     ? "Vendor applications are not available yet. Apply the vendor approval migration to the Supabase project."
                     : "Vendor applications could not be loaded. Check your connection and try again."}
                 </td></tr>

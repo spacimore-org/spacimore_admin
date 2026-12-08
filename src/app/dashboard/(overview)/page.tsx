@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Activity, BadgeCheck, Gift, Package, UsersRound, Wallet } from "lucide-react";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { loadPlatformStore } from "@/lib/platform-store";
 import { createClient } from "@/lib/supabase/server";
 
 type ModuleState = "connected" | "restricted" | "unavailable" | "not-connected";
@@ -13,12 +14,22 @@ export default async function SystemOverviewPage() {
     hasPermission("vendors.read"),
   ]);
   const supabase = await createClient();
+  const platformStoreResult: Awaited<ReturnType<typeof loadPlatformStore>> = canReadVendors
+    ? await loadPlatformStore(supabase)
+    : { store: null, error: null, migrationPending: false };
+  const { store, error: storeError } = platformStoreResult;
   const [ordersResult, vendorsResult] = await Promise.all([
     canReadOrders
       ? supabase.from("orders").select("id", { count: "exact", head: true })
       : Promise.resolve({ count: null, error: null }),
     canReadVendors
-      ? supabase.from("vendor_profiles").select("user_id", { count: "exact", head: true })
+      ? storeError
+        ? Promise.resolve({ count: null, error: storeError })
+        : (() => {
+          let query = supabase.from("vendor_profiles").select("user_id", { count: "exact", head: true });
+          if (store) query = query.neq("user_id", store.user_id);
+          return query;
+        })()
       : Promise.resolve({ count: null, error: null }),
   ]);
 

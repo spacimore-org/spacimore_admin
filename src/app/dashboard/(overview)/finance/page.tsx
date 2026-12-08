@@ -13,12 +13,9 @@ function formatAmount(amountKobo: number, currency: string = "NGN") {
 
 export default async function FinanceOverviewPage() {
   await requirePermission("finance.read");
-  const [canReadOrders, canReadVendorEarnings] = await Promise.all([
-    hasPermission("orders.read"),
-    hasPermission("vendor_earnings.read"),
-  ]);
+  const canReadVendorEarnings = await hasPermission("vendor_earnings.read");
   const supabase = await createClient();
-  const { totals, error } = await getPaidFinancialTotals(supabase, !canReadOrders);
+  const { totals, error } = await getPaidFinancialTotals(supabase, true);
   if (error) console.error("Unable to load paid financial totals.", error);
 
   return (
@@ -53,7 +50,7 @@ export default async function FinanceOverviewPage() {
           <article className="metric-card">
             <h3>Vendor earnings</h3>
             <p className="metric-value">{error || !totals ? "—" : formatAmount(totals.vendorEarningsKobo)}</p>
-            <p className="metric-note">Total seller earnings (not settled)</p>
+            <p className="metric-note">External vendor earnings; excludes SpaciMore Official Store</p>
           </article>
           <article className="metric-card">
             <h3>Paid orders</h3>
@@ -93,7 +90,7 @@ export default async function FinanceOverviewPage() {
             <span className="overview-empty-icon" aria-hidden="true">ℹ️</span>
             <ul className="finance-notes">
               <li>GMV and commission are calculated from orders marked as <code>payment_status = &apos;paid&apos;</code></li>
-              <li>Vendor earnings reflect <code>vendor_subtotal_kobo</code> from order items, not actual payouts</li>
+              <li>Vendor earnings reflect external sellers&apos; <code>vendor_subtotal_kobo</code>, not actual payouts</li>
               <li>Commission snapshots in order items preserve the rate used at order time</li>
               <li>No settlement/payout records exist yet; all figures are unsettled</li>
               <li>Gateway success rate is unavailable because transaction-attempt history is not stored</li>

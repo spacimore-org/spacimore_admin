@@ -69,9 +69,7 @@ export default async function DashboardPage() {
     recentVendorAppsResult,
   ] = await Promise.all([
     canReadFinance || canReadVendorEarnings
-      ? canReadOrders
-        ? getPaidFinancialTotals(supabase)
-        : getPaidFinancialTotals(supabase, true)
+      ? getPaidFinancialTotals(supabase, true)
       : Promise.resolve({ totals: null, error: null }),
     canReadOrders
       ? supabase.from("orders").select("id", { count: "exact", head: true })
@@ -243,7 +241,7 @@ export default async function DashboardPage() {
     {
       label: "Vendor earnings",
       value: !canReadVendorEarnings || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.vendorEarningsKobo),
-      note: "Gross earnings, not settled",
+      note: "External vendor earnings; excludes SpaciMore Official Store",
       href: canReadVendorEarnings ? "/dashboard/vendor-earnings" : undefined,
       icon: BarChart3,
     },

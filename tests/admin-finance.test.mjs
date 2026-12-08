@@ -25,12 +25,15 @@ test("finance pages use dedicated permissions and finance-only RPCs", () => {
   const financePage = read("src/app/dashboard/(overview)/finance/page.tsx");
   const vendorApi = read("src/app/api/admin/vendor-earnings/route.ts");
   const financeHelper = read("src/lib/admin-finance.ts");
+  const officialStoreMigration = read("supabase/migrations/20261208123700_spacimore_official_store_products.sql");
 
   assert.match(permissions, /"finance\.read"/);
   assert.match(permissions, /"vendor_earnings\.read"/);
   assert.match(financePage, /requirePermission\("finance\.read"\)/);
-  assert.match(financePage, /getPaidFinancialTotals\(supabase, !canReadOrders\)/);
+  assert.match(financePage, /getPaidFinancialTotals\(supabase, true\)/);
   assert.match(vendorApi, /requirePermission\("vendor_earnings\.read"\)/);
   assert.match(vendorApi, /rpc\("admin_get_vendor_earnings"/);
   assert.match(financeHelper, /rpc\("admin_get_finance_overview"\)/);
+  assert.match(officialStoreMigration, /join public\.vendor_profiles as v on v\.user_id = oi\.vendor_id/);
+  assert.match(officialStoreMigration, /not v\.is_platform_store/);
 });

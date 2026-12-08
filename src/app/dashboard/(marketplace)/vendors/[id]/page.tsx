@@ -31,7 +31,7 @@ export default async function VendorReviewPage({
   const supabase = await createClient();
   const { data: vendor, error } = await supabase.from("vendor_profiles").select("*").eq("user_id", id).maybeSingle();
   if (error) throw error;
-  if (!vendor) notFound();
+  if (!vendor || vendor.is_platform_store) notFound();
 
   const documents = await Promise.all(documentFields.map(async ([field, label]) => {
     const path = vendor[field];

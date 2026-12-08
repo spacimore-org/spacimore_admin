@@ -9,7 +9,7 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const products = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
-function productForm({ intent = "draft", price = "18500.50", categoryId = "" } = {}) {
+function productForm({ intent = "publish", price = "18500.50", categoryId = "" } = {}) {
   const form = new FormData();
   form.set("name", "Woven basket");
   form.set("description", "Handmade");
@@ -20,9 +20,9 @@ function productForm({ intent = "draft", price = "18500.50", categoryId = "" } =
   return form;
 }
 
-test("admin product form parses naira, category, stock, and review intent safely", () => {
+test("SpaciMore product form parses naira, category, and direct-publish intent safely", () => {
   const categoryId = "d4a0f7c3-29ca-4b79-a403-8a5d8701a981";
-  const parsed = products.parseAdminProductForm(productForm({ intent: "submit", categoryId }));
+  const parsed = products.parseAdminProductForm(productForm({ categoryId }));
   assert.deepEqual(parsed, {
     input: {
       name: "Woven basket",
@@ -30,11 +30,10 @@ test("admin product form parses naira, category, stock, and review intent safely
       priceKobo: 1_850_050,
       stockQuantity: 4,
       categoryId,
-      submitForReview: true,
     },
   });
-  assert.deepEqual(products.parseAdminProductForm(productForm({ intent: "publish" })), {
-    error: "Choose whether to save a draft or submit for review.",
+  assert.deepEqual(products.parseAdminProductForm(productForm({ intent: "draft" })), {
+    error: "Choose publish to save this product.",
   });
   assert.match(products.parseAdminProductForm(productForm({ price: "0" })).error, /valid price/);
   assert.match(products.parseAdminProductForm(productForm({ categoryId: "bad" })).error, /valid category/);
