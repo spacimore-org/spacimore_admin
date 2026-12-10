@@ -30,10 +30,11 @@ test("finance pages use dedicated permissions and finance-only RPCs", () => {
   assert.match(permissions, /"finance\.read"/);
   assert.match(permissions, /"vendor_earnings\.read"/);
   assert.match(financePage, /requirePermission\("finance\.read"\)/);
-  assert.match(financePage, /getPaidFinancialTotals\(supabase, true\)/);
+  assert.match(financePage, /getPaidFinancialTotals\(supabase\)/);
   assert.match(vendorApi, /requirePermission\("vendor_earnings\.read"\)/);
   assert.match(vendorApi, /rpc\("admin_get_vendor_earnings"/);
   assert.match(financeHelper, /rpc\("admin_get_finance_overview"\)/);
+  assert.doesNotMatch(vendorApi, /\.from\("order_items"\)/);
   assert.match(officialStoreMigration, /join public\.vendor_profiles as v on v\.user_id = oi\.vendor_id/);
   assert.match(officialStoreMigration, /not v\.is_platform_store/);
 });

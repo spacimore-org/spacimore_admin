@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { updateShipmentDetailsAction, updateShipmentStatusAction } from "@/app/dashboard/(marketplace)/shipments/actions";
+import {
+  updateShipmentDetailsAction,
+  updateShipmentStatusAction,
+  updateShipmentTrackingAction,
+} from "@/app/dashboard/(marketplace)/shipments/actions";
 import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -63,6 +67,8 @@ function getErrorMessage(error: string | undefined) {
     case "shipment-unavailable": return "The shipment could not be found.";
     case "invalid-transition": return "That status transition is not allowed. Refresh and choose a valid next status.";
     case "invalid-details": return "The delivery details are invalid or can no longer be changed at this shipment stage.";
+    case "invalid-tracking": return "Enter a carrier tracking number up to 120 characters and an optional HTTPS tracking URL up to 2,048 characters.";
+    case "tracking-migration-missing": return "Carrier tracking cannot be saved until the operations fulfillment migration is applied to Supabase.";
     case "update-failed": return "The shipment update failed. Check the migration status and retry.";
     default: return null;
   }
@@ -73,7 +79,7 @@ export default async function ShipmentDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; updated?: string; "details-saved"?: string }>;
+  searchParams: Promise<{ error?: string; updated?: string; "details-saved"?: string; "tracking-saved"?: string }>;
 }) {
   await requirePermission("shipments.read");
   const { id } = await params;
@@ -130,6 +136,7 @@ export default async function ShipmentDetailPage({
           ) : null}
           {paramsResult.updated ? <p className="shipment-notice" role="status">Shipment status updated and recorded in its history.</p> : null}
           {paramsResult["details-saved"] ? <p className="shipment-notice" role="status">Shipment delivery details saved.</p> : null}
+          {paramsResult["tracking-saved"] ? <p className="shipment-notice" role="status">Carrier tracking details saved.</p> : null}
 
           <div className="shipment-detail-grid">
             <section className="panel shipment-detail-panel">
@@ -171,6 +178,50 @@ export default async function ShipmentDetailPage({
                     </dl>
                   ) : <p>Not recorded.</p>}
                 </>
+              )}
+            </section>
+
+            <section className="panel shipment-detail-panel">
+              <h2>Carrier tracking</h2>
+              {canManage && !["delivered", "returned"].includes(shipment.status) ? (
+                <form action={updateShipmentTrackingAction} className="shipment-action-form">
+                  <input name="shipment_id" type="hidden" value={shipment.id} />
+                  <label>
+                    Carrier tracking number (optional)
+                    <input
+                      defaultValue={shipment.carrier_tracking_number ?? ""}
+                      maxLength={120}
+                      name="carrier_tracking_number"
+                      placeholder="Enter the carrier-provided number"
+                    />
+                  </label>
+                  <label>
+                    Carrier tracking URL (optional)
+                    <input
+                      defaultValue={shipment.tracking_url ?? ""}
+                      maxLength={2048}
+                      name="tracking_url"
+                      placeholder="https://carrier.example/track/..."
+                      type="url"
+                    />
+                  </label>
+                  <p className="order-queue-note">Use tracking details supplied by the carrier. The shopper can view these from their order details.</p>
+                  <button className="btn-primary" type="submit">Save carrier tracking</button>
+                </form>
+              ) : (
+                <dl className="order-detail-list">
+                  <div>
+                    <dt>Tracking number</dt>
+                    <dd>{shipment.carrier_tracking_number ?? "Not recorded"}</dd>
+                  </div>
+                  <div>
+                    <dt>Tracking URL</dt>
+                    <dd>{shipment.tracking_url
+                      ? <a href={shipment.tracking_url} rel="noopener noreferrer" target="_blank">{shipment.tracking_url}</a>
+                      : "Not recorded"}
+                    </dd>
+                  </div>
+                </dl>
               )}
             </section>
 

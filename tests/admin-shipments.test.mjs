@@ -45,3 +45,24 @@ test("shipment RPCs are role-gated and address columns are excluded from direct 
   assert.match(migration, /revoke all on table public\.delivery_partners, public\.shipments/);
   assert.match(migration, /grant execute on function public\.admin_create_shipments_for_order/);
 });
+
+test("shipment detail lets operations staff save validated carrier tracking", () => {
+  const page = read("src/app/dashboard/(marketplace)/shipments/[id]/page.tsx");
+  const actions = read("src/app/dashboard/(marketplace)/shipments/actions.ts");
+  const shipmentParser = read("src/lib/shipments.ts");
+  const trackingAction = actions.slice(actions.indexOf("export async function updateShipmentTrackingAction"));
+
+  assert.match(page, /action=\{updateShipmentTrackingAction\}/);
+  assert.match(page, /name="carrier_tracking_number"/);
+  assert.match(page, /name="tracking_url"/);
+  assert.match(page, /shipment\.carrier_tracking_number \?\? ""/);
+  assert.match(page, /shipment\.tracking_url \?\? ""/);
+  assert.match(trackingAction, /requirePermission\("shipments\.manage"\)/);
+  assert.match(trackingAction, /supabase\.rpc\("admin_update_shipment_tracking"/);
+  assert.match(trackingAction, /trackingUrlPattern\.test\(trackingUrl\)/);
+  assert.match(shipmentParser, /carrier_tracking_number: carrierTrackingNumber/);
+  assert.match(shipmentParser, /tracking_url: trackingUrl/);
+  assert.match(shipmentParser, /value\.carrier_tracking_number \?\? null/);
+  assert.match(shipmentParser, /value\.tracking_url \?\? null/);
+  assert.match(trackingAction, /tracking-migration-missing/);
+});

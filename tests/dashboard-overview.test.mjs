@@ -8,18 +8,17 @@ test("overview loads live paid financial and operational metrics", () => {
   const page = read("src/app/dashboard/(marketplace)/marketplace/page.tsx");
   const finance = read("src/lib/admin-finance.ts");
 
-  assert.match(page, /getPaidFinancialTotals\(supabase, true\)/);
+  assert.match(page, /getPaidFinancialTotals\(supabase\)/);
   assert.match(page, /\.select\("id", \{ count: "exact", head: true \}\)/);
-  assert.match(page, /\.eq\("payment_status", "paid"\)/);
+  assert.match(page, /\.in\("payment_status", \["paid", "partially_refunded"\]\)/);
   assert.match(page, /\.or\("status\.in\.\(pending,paid\),stock_conflict\.eq\.true"\)/);
   assert.match(page, /\.eq\("verification_status", "pending"\)/);
   assert.match(page, /\.eq\("status", "pending"\)/);
   assert.match(page, /Recent orders/);
   assert.match(page, /Recent vendor applications/);
   assert.match(page, /Operational alerts/);
-  assert.match(finance, /commission_kobo/);
-  assert.match(finance, /vendor_subtotal_kobo/);
-  assert.match(finance, /payment_status/);
+  assert.match(finance, /admin_get_finance_overview/);
+  assert.match(page, /partially_refunded/);
   assert.match(page, /canReadCustomers/);
   assert.match(page, /\.eq\("account_role", "buyer"\)/);
 });
@@ -40,7 +39,7 @@ test("overview applies server-side permissions and reports unavailable metrics h
   assert.match(page, /!canReadFinance \|\| financeResult\.error \|\| !financialTotals \? "—"/);
   assert.match(page, /!canReadVendorEarnings \|\| financeResult\.error \|\| !financialTotals \? "—"/);
   assert.match(page, /Unable to load dashboard financial totals/);
-  assert.match(page, /External vendor earnings; excludes SpaciMore Official Store/);
+  assert.match(page, /External earnings after completed returns; not payouts/);
   for (const route of ["/dashboard/orders", "/dashboard/finance", "/dashboard/fulfillment", "/dashboard/shipments"]) {
     assert.ok(page.includes(`href="${route}"`) || page.includes(`href={canReadOrders ? "${route}"`));
   }
@@ -56,7 +55,7 @@ test("system services and marketplace revenue are shown in their separate dashbo
   }
   assert.match(system, /System health/);
   assert.match(system, /module-progress/);
-  assert.match(marketplace, /Marketplace gross sales/);
+  assert.match(marketplace, /Marketplace sales after returns/);
   assert.match(marketplace, /Revenue performance/);
   assert.match(marketplace, /revenue-performance-grid marketplace-revenue-grid/);
   assert.doesNotMatch(marketplace, /Platform commission/);

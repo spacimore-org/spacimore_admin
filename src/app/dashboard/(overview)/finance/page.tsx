@@ -15,7 +15,7 @@ export default async function FinanceOverviewPage() {
   await requirePermission("finance.read");
   const canReadVendorEarnings = await hasPermission("vendor_earnings.read");
   const supabase = await createClient();
-  const { totals, error } = await getPaidFinancialTotals(supabase, true);
+  const { totals, error } = await getPaidFinancialTotals(supabase);
   if (error) console.error("Unable to load paid financial totals.", error);
 
   return (
@@ -26,36 +26,36 @@ export default async function FinanceOverviewPage() {
           <h1>Finance dashboard</h1>
           <p className="page-description">Platform revenue, commission, and vendor earnings overview.</p>
         </div>
-        <span className="date-chip">{error || !totals ? "Unavailable" : `${totals.paidOrderCount.toLocaleString()} paid orders`}</span>
+        <span className="date-chip">{error || !totals ? "Unavailable" : `${totals.paidOrderCount.toLocaleString()} payment-verified orders`}</span>
       </div>
 
       <section aria-labelledby="finance-metrics-title" className="overview-section">
         <div className="overview-section-heading">
           <div>
             <h2 id="finance-metrics-title">Financial summary</h2>
-            <p>Calculated from successfully paid orders</p>
+            <p>Calculated from verified payments less completed return refunds</p>
           </div>
         </div>
         <div className="metric-grid">
           <article className="metric-card">
-            <h3>Total GMV</h3>
+            <h3>Net merchandise sales</h3>
             <p className="metric-value">{error || !totals ? "—" : formatAmount(totals.gmvKobo)}</p>
-            <p className="metric-note">Gross merchandise value from paid orders</p>
+            <p className="metric-note">Paid merchandise less completed return refunds; delivery excluded</p>
           </article>
           <article className="metric-card">
             <h3>Platform commission</h3>
             <p className="metric-value">{error || !totals ? "—" : formatAmount(totals.commissionKobo)}</p>
-            <p className="metric-note">Spacimore&apos;s earnings</p>
+            <p className="metric-note">Commission less the returned items&apos; commission share</p>
           </article>
           <article className="metric-card">
             <h3>Vendor earnings</h3>
             <p className="metric-value">{error || !totals ? "—" : formatAmount(totals.vendorEarningsKobo)}</p>
-            <p className="metric-note">External vendor earnings; excludes SpaciMore Official Store</p>
+            <p className="metric-note">External vendor earnings less completed returns; not actual payouts</p>
           </article>
           <article className="metric-card">
-            <h3>Paid orders</h3>
+            <h3>Payment-verified orders</h3>
             <p className="metric-value">{error || !totals ? "—" : totals.paidOrderCount.toLocaleString()}</p>
-            <p className="metric-note">Payment verified orders</p>
+            <p className="metric-note">Includes partially refunded orders</p>
           </article>
         </div>
       </section>
@@ -89,8 +89,8 @@ export default async function FinanceOverviewPage() {
           <div className="panel-empty">
             <span className="overview-empty-icon" aria-hidden="true">ℹ️</span>
             <ul className="finance-notes">
-              <li>GMV and commission are calculated from orders marked as <code>payment_status = &apos;paid&apos;</code></li>
-              <li>Vendor earnings reflect external sellers&apos; <code>vendor_subtotal_kobo</code>, not actual payouts</li>
+              <li>Net merchandise sales and commission deduct completed item-return refunds</li>
+              <li>Vendor earnings deduct returned item amounts and are not actual payouts</li>
               <li>Commission snapshots in order items preserve the rate used at order time</li>
               <li>No settlement/payout records exist yet; all figures are unsettled</li>
               <li>Gateway success rate is unavailable because transaction-attempt history is not stored</li>

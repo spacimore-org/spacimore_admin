@@ -95,7 +95,7 @@ export default function VendorEarningsPage() {
         <div>
           <p className="eyebrow">Finance / Vendor Earnings</p>
           <h1>Vendor earnings report</h1>
-          <p className="page-description">View paid-order earnings for external vendors. SpaciMore Official Store sales are excluded.</p>
+          <p className="page-description">View external vendors&apos; earnings after completed item returns. SpaciMore Official Store sales are excluded; these are not payouts.</p>
         </div>
         <span className="date-chip">{data.length} vendors</span>
       </div>
