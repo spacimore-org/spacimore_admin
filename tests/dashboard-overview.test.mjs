@@ -70,6 +70,8 @@ test("system services and marketplace revenue are shown in their separate dashbo
 test("sidebar separates system navigation from marketplace operations", () => {
   const sidebar = read("src/components/sidebar-nav.tsx");
   const styles = read("src/app/dashboard/dashboard.css");
+  const overviewItems = sidebar.match(/overview:\s*\[([\s\S]*?)\r?\n  \],\r?\n  marketplace:/)?.[1];
+  const marketplaceItems = sidebar.match(/marketplace:\s*\[([\s\S]*?)\r?\n  \],\r?\n};/)?.[1];
 
   assert.match(sidebar, /label: "Overview"/);
   assert.doesNotMatch(sidebar, /label: "Dashboard"/);
@@ -80,8 +82,11 @@ test("sidebar separates system navigation from marketplace operations", () => {
   assert.match(sidebar, /pathname\.startsWith\("\/dashboard\/products\/platform"\)/);
   assert.match(sidebar, /itemsByArea: Record<DashboardArea, NavItem\[]>/);
   assert.match(sidebar, /label: "System Settings".*disabled: true/);
+  assert.ok(overviewItems);
+  assert.ok(marketplaceItems);
   for (const label of ["Accommodation", "Food", "Events", "Free Giveaways", "Community Networking", "Banner Ad", "Ads Management"]) {
-    assert.ok(!sidebar.includes(`label: "${label}"`));
+    assert.ok(overviewItems.includes(`label: "${label}"`));
+    assert.ok(!marketplaceItems.includes(`label: "${label}"`));
   }
   for (const route of ["/dashboard/orders", "/dashboard/vendors", "/dashboard/products", "/dashboard/users", "/dashboard/audit", "/dashboard/shipments"]) {
     assert.ok(sidebar.includes(route));
