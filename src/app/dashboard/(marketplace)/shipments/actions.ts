@@ -7,6 +7,27 @@ import { createClient } from "@/lib/supabase/server";
 import { deliveryMethods, shipmentStatuses } from "@/lib/shipments";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const trackingUrlPattern = /^https:\/\/[^/?#\s]+(?:[/?#][^\s]*)?$/i;
+
+async function dispatchQueuedCustomerEmails() {
+  const webUrl = process.env.SPACIMORE_WEB_URL;
+  const token = process.env.CUSTOMER_NOTIFICATION_DISPATCH_TOKEN;
+  if (!webUrl || !token) {
+    console.error("Customer emails remain queued; SPACIMORE_WEB_URL and CUSTOMER_NOTIFICATION_DISPATCH_TOKEN are not configured.");
+    return;
+  }
+  try {
+    const response = await fetch(new URL("/api/customer-notifications/dispatch", webUrl), {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) console.error("Customer email dispatch returned a non-success status.", response.status);
+  } catch (error) {
+    console.error("Customer emails remain queued because the storefront dispatcher could not be reached.", error);
+  }
+}
 
 function readFormString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -88,6 +109,7 @@ export async function createShipmentsAction(formData: FormData): Promise<void> {
     redirect(shipmentErrorUrl(orderId, "save-failed"));
   }
 
+  await dispatchQueuedCustomerEmails();
   revalidatePath("/dashboard/shipments");
   revalidatePath(`/dashboard/orders/${orderId}`);
   redirect(`/dashboard/shipments?q=${encodeURIComponent(orderId)}&created=${createdCount}`);
@@ -124,6 +146,7 @@ export async function updateShipmentStatusAction(formData: FormData): Promise<vo
     redirect(`/dashboard/shipments/${shipmentId}?error=${reason}`);
   }
 
+  await dispatchQueuedCustomerEmails();
   revalidatePath("/dashboard/shipments");
   revalidatePath(`/dashboard/shipments/${shipmentId}`);
   redirect(`/dashboard/shipments/${shipmentId}?updated=1`);
@@ -182,7 +205,51 @@ export async function updateShipmentDetailsAction(formData: FormData): Promise<v
     redirect(`/dashboard/shipments/${shipmentId}?error=${reason}`);
   }
 
+  await dispatchQueuedCustomerEmails();
   revalidatePath("/dashboard/shipments");
   revalidatePath(`/dashboard/shipments/${shipmentId}`);
   redirect(`/dashboard/shipments/${shipmentId}?details-saved=1`);
+}
+
+export async function updateShipmentTrackingAction(formData: FormData): Promise<void> {
+  await requirePermission("shipments.manage");
+  const shipmentId = readFormString(formData, "shipment_id");
+  const carrierTrackingNumber = readFormString(formData, "carrier_tracking_number");
+  const trackingUrl = readFormString(formData, "tracking_url");
+
+  if (!uuidPattern.test(shipmentId)) {
+    redirect("/dashboard/shipments?error=invalid-update");
+  }
+  if (
+    carrierTrackingNumber.length > 120
+    || trackingUrl.length > 2048
+    || (trackingUrl && !trackingUrlPattern.test(trackingUrl))
+  ) {
+    redirect(`/dashboard/shipments/${shipmentId}?error=invalid-tracking`);
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_update_shipment_tracking", {
+    p_shipment_id: shipmentId,
+    p_carrier_tracking_number: carrierTrackingNumber || null,
+    p_tracking_url: trackingUrl || null,
+  });
+  if (error) {
+    console.error("Unable to update carrier tracking information.", error);
+    const reason = error.code === "42501"
+      ? "forbidden"
+      : error.code === "P0002"
+        ? "shipment-unavailable"
+        : error.code === "22023"
+          ? "invalid-tracking"
+          : error.code === "PGRST202"
+            ? "tracking-migration-missing"
+            : "update-failed";
+    redirect(`/dashboard/shipments/${shipmentId}?error=${reason}`);
+  }
+
+  await dispatchQueuedCustomerEmails();
+  revalidatePath("/dashboard/shipments");
+  revalidatePath(`/dashboard/shipments/${shipmentId}`);
+  redirect(`/dashboard/shipments/${shipmentId}?tracking-saved=1`);
 }

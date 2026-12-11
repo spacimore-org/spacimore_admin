@@ -69,13 +69,13 @@ export default async function DashboardPage() {
     recentVendorAppsResult,
   ] = await Promise.all([
     canReadFinance || canReadVendorEarnings
-      ? getPaidFinancialTotals(supabase, true)
+      ? getPaidFinancialTotals(supabase)
       : Promise.resolve({ totals: null, error: null }),
     canReadOrders
       ? supabase.from("orders").select("id", { count: "exact", head: true })
       : Promise.resolve({ count: null, error: null }),
     canReadOrders
-      ? supabase.from("orders").select("id", { count: "exact", head: true }).eq("payment_status", "paid")
+      ? supabase.from("orders").select("id", { count: "exact", head: true }).in("payment_status", ["paid", "partially_refunded"])
       : Promise.resolve({ count: null, error: null }),
     canReadOrders
       ? supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending")
@@ -146,7 +146,7 @@ export default async function DashboardPage() {
   const recentVendorApps = recentVendorAppsResult.data ?? [];
   const pendingProducts = pendingProductsResult.data ?? [];
   const chartOrders = recentOrders
-    .filter((order) => order.payment_status === "paid" && order.currency === "NGN")
+    .filter((order) => ["paid", "partially_refunded"].includes(order.payment_status) && order.currency === "NGN")
     .slice()
     .reverse();
   const chartAmounts = chartOrders.map((order) => Number(order.total_kobo) / 100);
@@ -183,10 +183,10 @@ export default async function DashboardPage() {
 
   const metrics = [
     {
-      label: "Marketplace gross sales",
+      label: "Marketplace sales after returns",
       value: !canReadFinance || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.gmvKobo),
-      note: "Paid marketplace orders",
-      href: canReadOrders ? "/dashboard/orders?payment=paid" : undefined,
+      note: "Completed item-return refunds deducted; delivery excluded",
+      href: canReadOrders ? "/dashboard/orders" : undefined,
       icon: BarChart3,
     },
     {
@@ -197,10 +197,10 @@ export default async function DashboardPage() {
       icon: ClipboardList,
     },
     {
-      label: "Paid orders",
+      label: "Payment-verified orders",
       value: !canReadOrders || paidOrdersError || paidOrderCount === null ? "—" : paidOrderCount.toLocaleString(),
-      note: "Payment verified",
-      href: canReadOrders ? "/dashboard/orders?payment=paid" : undefined,
+      note: "Includes partially refunded orders",
+      href: canReadOrders ? "/dashboard/orders" : undefined,
       icon: BadgeCheck,
     },
     {
@@ -214,7 +214,7 @@ export default async function DashboardPage() {
       label: "Fulfillment attention",
       value: !canReadOrders || fulfillmentAttentionError || fulfillmentAttentionCount === null ? "—" : fulfillmentAttentionCount.toLocaleString(),
       note: "Paid orders awaiting fulfillment or with stock conflicts",
-      href: canReadOrders ? "/dashboard/orders?payment=paid" : undefined,
+      href: canReadOrders ? "/dashboard/orders" : undefined,
       icon: PackageCheck,
     },
     {
@@ -241,7 +241,7 @@ export default async function DashboardPage() {
     {
       label: "Vendor earnings",
       value: !canReadVendorEarnings || financeResult.error || !financialTotals ? "—" : formatAmount(financialTotals.vendorEarningsKobo),
-      note: "External vendor earnings; excludes SpaciMore Official Store",
+      note: "External earnings after completed returns; not payouts",
       href: canReadVendorEarnings ? "/dashboard/vendor-earnings" : undefined,
       icon: BarChart3,
     },
@@ -311,8 +311,8 @@ export default async function DashboardPage() {
       <div className="revenue-performance-grid marketplace-revenue-grid">
         <section aria-labelledby="revenue-chart-title" className="panel revenue-panel">
           <div className="panel-heading">
-            <div><h2 id="revenue-chart-title">Revenue performance</h2><p>Latest paid order totals in NGN, shown chronologically</p></div>
-            {canReadOrders ? <Link className="overview-link" href="/dashboard/orders?payment=paid">View paid orders <span aria-hidden="true">→</span></Link> : null}
+            <div><h2 id="revenue-chart-title">Revenue performance</h2><p>Latest payment-verified order totals before return refunds, in NGN</p></div>
+            {canReadOrders ? <Link className="overview-link" href="/dashboard/orders">View orders <span aria-hidden="true">→</span></Link> : null}
           </div>
           {recentOrdersResult.error ? (
             <p className="collection-message" role="alert">Revenue performance could not be loaded.</p>

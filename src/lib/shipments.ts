@@ -40,6 +40,8 @@ export type ShipmentListResult = {
 export type ShipmentDetail = ShipmentListItem & {
   order_status: string;
   payment_status: string;
+  carrier_tracking_number: string | null;
+  tracking_url: string | null;
   pickup_address: unknown | null;
   delivery_address: unknown | null;
   estimated_delivery_date: string | null;
@@ -244,6 +246,10 @@ export function parseShipmentDetail(value: unknown): ShipmentDetail | null {
     return null;
   }
 
+  const carrierTrackingNumber = value.carrier_tracking_number ?? null;
+  const trackingUrl = value.tracking_url ?? null;
+  if (!nullableString(carrierTrackingNumber) || !nullableString(trackingUrl)) return null;
+
   const items = value.items.map(parseShipmentItem);
   const events = value.events.map(parseShipmentEvent);
   const auditHistory = value.audit_history.map(parseShipmentAuditEntry);
@@ -257,6 +263,8 @@ export function parseShipmentDetail(value: unknown): ShipmentDetail | null {
     ...base,
     order_status: value.order_status,
     payment_status: value.payment_status,
+    carrier_tracking_number: carrierTrackingNumber,
+    tracking_url: trackingUrl,
     pickup_address: value.pickup_address,
     delivery_address: value.delivery_address,
     estimated_delivery_date: value.estimated_delivery_date,

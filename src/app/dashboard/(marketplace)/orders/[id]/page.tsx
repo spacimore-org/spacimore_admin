@@ -2,9 +2,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hasPermission, requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { updateCustomerOrderRequestAction } from "../actions";
 import { parseShipmentListResult, type ShipmentListItem } from "@/lib/shipments";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type OrderRequestItem = { order_item_id: string; product_name: string; quantity: number };
+type OrderRequest = {
+  id: string;
+  request_type: "cancellation" | "return";
+  status: string;
+  reason: string;
+  resolution_note: string | null;
+  refund_amount_kobo: number;
+  refund_reference: string | null;
+  created_at: string;
+  items: OrderRequestItem[];
+};
 
 const addressLabels: Record<string, string> = {
   full_name: "Recipient",
@@ -50,6 +64,65 @@ function label(value: string) {
   return value.replaceAll("_", " ");
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseOrderRequests(value: unknown): OrderRequest[] | null {
+  if (!Array.isArray(value)) return null;
+  const requests: OrderRequest[] = [];
+  for (const request of value) {
+    if (!isRecord(request) || !Array.isArray(request.items)) return null;
+    if (
+      typeof request.id !== "string"
+      || (request.request_type !== "cancellation" && request.request_type !== "return")
+      || typeof request.status !== "string"
+      || typeof request.reason !== "string"
+      || (request.resolution_note !== null && typeof request.resolution_note !== "string")
+      || !Number.isSafeInteger(Number(request.refund_amount_kobo))
+      || (request.refund_reference !== null && typeof request.refund_reference !== "string")
+      || typeof request.created_at !== "string"
+    ) return null;
+    const items: OrderRequestItem[] = [];
+    for (const item of request.items) {
+      if (
+        !isRecord(item)
+        || typeof item.order_item_id !== "string"
+        || typeof item.product_name !== "string"
+        || !Number.isSafeInteger(Number(item.quantity))
+      ) return null;
+      items.push({
+        order_item_id: item.order_item_id,
+        product_name: item.product_name,
+        quantity: Number(item.quantity),
+      });
+    }
+    requests.push({
+      id: request.id,
+      request_type: request.request_type,
+      status: request.status,
+      reason: request.reason,
+      resolution_note: typeof request.resolution_note === "string" ? request.resolution_note : null,
+      refund_amount_kobo: Number(request.refund_amount_kobo),
+      refund_reference: typeof request.refund_reference === "string" ? request.refund_reference : null,
+      created_at: request.created_at,
+      items,
+    });
+  }
+  return requests;
+}
+
+function getOrderRequestErrorMessage(error: string | undefined) {
+  switch (error) {
+    case "invalid": return "The order request update is invalid.";
+    case "forbidden": return "You do not have permission to manage customer order requests.";
+    case "request-unavailable": return "The customer request could not be found.";
+    case "request-not-updatable": return "This request can no longer be updated. Refresh and review its latest status.";
+    case "update-failed": return "The customer request update failed.";
+    default: return null;
+  }
+}
+
 function getNextCheck(status: string) {
   switch (status) {
     case "pending": return "Wait for verified payment confirmation. Do not mark as paid manually.";
@@ -65,16 +138,28 @@ function getNextCheck(status: string) {
 
 export default async function OrderDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ request_error?: string; request_updated?: string; notification?: string }>;
 }) {
   await requirePermission("orders.read");
-  const [canReadAddress, canReadShipments, canManageShipments] = await Promise.all([
+  const [
+    canReadAddress,
+    canReadShipments,
+    canManageShipments,
+    canReviewRequests,
+    canReceiveReturns,
+    canRecordRefunds,
+  ] = await Promise.all([
     hasPermission("orders.address.read"),
     hasPermission("shipments.read"),
     hasPermission("shipments.manage"),
+    hasPermission("orders.requests.review"),
+    hasPermission("orders.returns.receive"),
+    hasPermission("orders.refunds.record"),
   ]);
-  const { id } = await params;
+  const [{ id }, paramsResult] = await Promise.all([params, searchParams]);
   if (!uuidPattern.test(id)) notFound();
 
   const supabase = await createClient();
@@ -151,10 +236,18 @@ export default async function OrderDetailPage({
     .maybeSingle();
   if (buyerError) console.error("Unable to load the order customer details.", buyerError);
 
+  const { data: requestData, error: requestError } = await supabase.rpc(
+    "admin_get_customer_order_requests",
+    { p_order_id: id },
+  );
+  if (requestError) console.error("Unable to load customer cancellation and return requests.", requestError);
+  const orderRequests = requestError ? null : parseOrderRequests(requestData);
+  if (!requestError && !orderRequests) console.error("Customer order request list returned an invalid response.");
+
   const addressEntries = getAddressEntries(deliveryAddress);
   const paymentReference = order.paystack_reference;
   const maskedReference = paymentReference
-    ? `••••${paymentReference.slice(-6)}`
+    ? `****${paymentReference.slice(-6)}`
     : "No payment reference recorded";
   const customerName = [buyer?.first_name, buyer?.last_name].filter(Boolean).join(" ");
   const shipmentByVendorId = new Map(shipments.map((shipment) => [shipment.vendor_id, shipment]));
@@ -180,6 +273,16 @@ export default async function OrderDetailPage({
         </div>
         <p>Guidance is based only on the current recorded status; payment, fulfillment and refund events are not independently verified here.</p>
       </section>
+      {getOrderRequestErrorMessage(paramsResult.request_error) ? (
+        <p className="error-message" role="alert">{getOrderRequestErrorMessage(paramsResult.request_error)}</p>
+      ) : null}
+      {paramsResult.request_updated ? (
+        <p className="shipment-notice" role="status">
+          Request updated. {paramsResult.notification === "pending"
+            ? "Its customer email is queued for retry."
+            : "The customer email was dispatched."}
+        </p>
+      ) : null}
 
       {canManageShipments && order.payment_status === "paid" ? (
         <section aria-labelledby="order-shipment-entry-title" className="panel order-shipment-entry">
@@ -302,6 +405,71 @@ export default async function OrderDetailPage({
           ) : <p>No vendor shipments are recorded for this order.</p>}
         </section>
       ) : null}
+
+      <section aria-labelledby="order-requests-title" className="panel order-detail-panel order-requests-panel">
+        <h2 id="order-requests-title">Customer cancellations and returns</h2>
+        {requestError || !orderRequests ? (
+          <p role="alert">
+            Customer requests could not be loaded.
+            {requestError?.code === "PGRST202" || requestError?.code === "42P01"
+              ? " Apply the customer requests and notifications migration."
+              : " Check the database connection and retry."}
+          </p>
+        ) : orderRequests.length ? (
+          <div className="order-request-list">
+            {orderRequests.map((request) => (
+              <article className="order-request-card" key={request.id}>
+                <div className="order-request-heading">
+                  <div>
+                    <strong>{label(request.request_type)} request</strong>
+                    <small>Submitted {formatDate(request.created_at)}</small>
+                  </div>
+                  <span className={`user-status order-status-${request.status}`}>{label(request.status)}</span>
+                </div>
+                <p>{request.reason}</p>
+                {request.items.length ? (
+                  <ul>{request.items.map((item) => (
+                    <li key={item.order_item_id}>{item.product_name} x {item.quantity}</li>
+                  ))}</ul>
+                ) : null}
+                <p><strong>Refund amount:</strong> {formatAmount(request.refund_amount_kobo, order.currency)}</p>
+                {request.resolution_note ? <p><strong>Staff note:</strong> {request.resolution_note}</p> : null}
+                {request.refund_reference ? <p><strong>Recorded Paystack refund reference:</strong> {request.refund_reference}</p> : null}
+
+                {request.status !== "rejected" && request.status !== "completed" ? (
+                  <form action={updateCustomerOrderRequestAction} className="order-request-action-form">
+                    <input name="order_id" type="hidden" value={order.id} />
+                    <input name="request_id" type="hidden" value={request.id} />
+                    <label>
+                      Staff response / note
+                      <textarea maxLength={1000} name="note" rows={2} />
+                    </label>
+                    {request.status === "refund_pending" && canRecordRefunds ? (
+                      <>
+                        <p>Process this refund manually in Paystack first. Then record its reference here. Return refunds exclude the original delivery fee.</p>
+                        <label>
+                          Paystack refund reference
+                          <input maxLength={120} name="refund_reference" placeholder="Enter the confirmed Paystack refund reference" />
+                        </label>
+                        <button className="btn-primary" name="action" type="submit" value="refund_recorded">Record refund issued</button>
+                      </>
+                    ) : null}
+                    {request.status === "approved" && request.request_type === "return" && canReceiveReturns ? (
+                      <button className="btn-primary" name="action" type="submit" value="items_received">Mark returned items received</button>
+                    ) : null}
+                    {request.status === "requested" && canReviewRequests ? (
+                      <div className="order-request-buttons">
+                        <button className="btn-primary" name="action" type="submit" value="approve">Approve request</button>
+                        <button className="btn-secondary" name="action" type="submit" value="reject">Reject request</button>
+                      </div>
+                    ) : null}
+                  </form>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        ) : <p>No cancellation or return requests are recorded for this order.</p>}
+      </section>
 
       <section aria-labelledby="order-record-title" className="panel order-record-panel">
         <h2 id="order-record-title">Record timestamps</h2>
