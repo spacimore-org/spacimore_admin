@@ -1,6 +1,8 @@
 import { AdminShell } from "@/components/admin-shell";
 import { hasPermission, permissionNames } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { getUnreadAdminNotificationCount } from "@/lib/notifications";
+import { createClient } from "@/lib/supabase/server";
 import type { DashboardArea } from "@/components/sidebar-nav";
 
 function httpAvatarUrl(value: unknown): string | undefined {
@@ -21,6 +23,7 @@ export async function AdminDashboardLayout({
   area: DashboardArea;
 }) {
   const user = await requireAdmin();
+  const supabase = await createClient();
   const permissionResults = await Promise.all(
     permissionNames.map(async (permission) => ({
       permission,
@@ -30,6 +33,7 @@ export async function AdminDashboardLayout({
   const allowedPermissions = permissionResults
     .filter(({ granted }) => granted)
     .map(({ permission }) => permission);
+  const unreadNotifications = await getUnreadAdminNotificationCount(supabase, user.id);
   const avatarUrl = httpAvatarUrl(user.user_metadata?.avatar_url ?? user.user_metadata?.picture);
 
   return (
@@ -38,6 +42,7 @@ export async function AdminDashboardLayout({
       area={area}
       avatarUrl={avatarUrl}
       email={user.email ?? ""}
+      unreadNotifications={unreadNotifications}
     >
       {children}
     </AdminShell>

@@ -7,7 +7,6 @@ import {
   BadgeCheck,
   Bell,
   ClipboardList,
-  Inbox,
   Menu,
   Package,
   ScrollText,
@@ -26,7 +25,7 @@ import {
   DashboardLocationTimeProvider,
 } from "@/components/dashboard-location-time";
 
-type MobilePanel = "inbox" | "quick-action" | "account";
+type MobilePanel = "notifications" | "quick-action" | "account";
 
 type QuickAction = {
   label: string;
@@ -75,11 +74,13 @@ export function MobileNavigation({
   email,
   avatarUrl,
   area,
+  unreadNotifications,
 }: {
   allowedPermissions: readonly Permission[];
   email: string;
   avatarUrl?: string;
   area: DashboardArea;
+  unreadNotifications: number | null;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activePanel, setActivePanel] = useState<MobilePanel | null>(null);
@@ -130,7 +131,7 @@ export function MobileNavigation({
     ? "Quick actions"
     : activePanel === "account"
       ? "Account"
-      : "Inbox";
+      : "Notifications";
 
   return (
     <div className="mobile-navigation">
@@ -148,11 +149,18 @@ export function MobileNavigation({
           </button>
           <div className="mobile-header-actions">
             <Link
-              aria-label="View operational alerts"
+              aria-label={unreadNotifications === null
+                ? "Notifications unavailable"
+                : unreadNotifications ? `View notifications, ${unreadNotifications} unread` : "View notifications"}
               className="mobile-header-icon"
-              href="/dashboard/marketplace#operational-alerts-title"
+              href="/dashboard/notifications"
             >
               <Bell aria-hidden="true" size={19} />
+              {unreadNotifications === null ? (
+                <span className="admin-notification-badge is-unavailable">!</span>
+              ) : unreadNotifications ? (
+                <span className="admin-notification-badge">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+              ) : null}
             </Link>
             <button
               aria-label="Open account menu"
@@ -234,8 +242,16 @@ export function MobileNavigation({
                 <X aria-hidden="true" size={20} />
               </button>
             </div>
-            {activePanel === "inbox" ? (
-              <p className="mobile-inbox-message" role="status">Inbox is not connected yet.</p>
+            {activePanel === "notifications" ? (
+              <Link className="mobile-action-link" href="/dashboard/notifications" onClick={closePanel}>
+                <Bell aria-hidden="true" size={18} />
+                <span>
+                  View notifications
+                  {unreadNotifications === null
+                    ? " (count unavailable)"
+                    : unreadNotifications ? ` (${unreadNotifications} unread)` : ""}
+                </span>
+              </Link>
             ) : null}
             {activePanel === "quick-action" ? (
               availableQuickActions.length ? (
@@ -282,13 +298,14 @@ export function MobileNavigation({
         </button>
         <button
           aria-controls="mobile-action-sheet"
-          aria-expanded={activePanel === "inbox"}
+          aria-expanded={activePanel === "notifications"}
           className="mobile-bottom-nav-item"
-          onClick={(event) => openPanel("inbox", event.currentTarget)}
+          onClick={(event) => openPanel("notifications", event.currentTarget)}
           type="button"
         >
-          <Inbox aria-hidden="true" size={20} />
-          <span>Inbox</span>
+          <Bell aria-hidden="true" size={20} />
+          <span>Alerts</span>
+          {unreadNotifications ? <span className="mobile-bottom-notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span> : null}
         </button>
         <button
           aria-controls="mobile-action-sheet"
@@ -320,11 +337,13 @@ export function DashboardHeader({
   email,
   avatarUrl,
   area,
+  unreadNotifications,
 }: {
   allowedPermissions: readonly Permission[];
   email: string;
   avatarUrl?: string;
   area: DashboardArea;
+  unreadNotifications: number | null;
 }) {
   return (
     <DashboardLocationTimeProvider>
@@ -333,14 +352,26 @@ export function DashboardHeader({
         area={area}
         avatarUrl={avatarUrl}
         email={email}
+        unreadNotifications={unreadNotifications}
       />
       <header className="topbar">
         <div className="topbar-left">
           <DashboardLocationAndTime iconSize={16} />
         </div>
         <div className="topbar-actions">
-          <Link aria-label="View operational alerts" className="topbar-icon-button" href="/dashboard/marketplace#operational-alerts-title">
+          <Link
+            aria-label={unreadNotifications === null
+              ? "Notifications unavailable"
+              : unreadNotifications ? `View notifications, ${unreadNotifications} unread` : "View notifications"}
+            className="topbar-icon-button"
+            href="/dashboard/notifications"
+          >
             <Bell aria-hidden="true" size={19} />
+            {unreadNotifications === null ? (
+              <span className="admin-notification-badge is-unavailable">!</span>
+            ) : unreadNotifications ? (
+              <span className="admin-notification-badge">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+            ) : null}
           </Link>
           <ProfileAvatar avatarUrl={avatarUrl} email={email} />
         </div>

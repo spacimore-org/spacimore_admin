@@ -10,12 +10,14 @@ export function AdminShell({
   avatarUrl,
   allowedPermissions,
   area,
+  unreadNotifications,
 }: Readonly<{
   children: React.ReactNode;
   email: string;
   avatarUrl?: string;
   allowedPermissions: readonly Permission[];
   area: DashboardArea;
+  unreadNotifications: number | null;
 }>) {
   const homeHref = area === "marketplace" ? "/dashboard/marketplace" : "/dashboard";
 
@@ -47,6 +49,7 @@ export function AdminShell({
           area={area}
           avatarUrl={avatarUrl}
           email={email}
+          unreadNotifications={unreadNotifications}
         />
         {children}
       </main>

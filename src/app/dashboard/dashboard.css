@@ -9,6 +9,20 @@
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   min-height: 100vh;
+  .service-heading-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-top: 0;
+  }
+
+  .service-metric-grid,
+  .service-operations-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .service-title h1 {
+    font-size: 25px;
+  }
 }
 
 .admin-layout .sidebar {
@@ -148,6 +162,229 @@
   min-width: 0;
 }
 
+.service-page-heading {
+  align-items: flex-start;
+}
+
+.service-title {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.service-title h1 {
+  margin: 0;
+}
+
+.service-title-icon {
+  align-items: center;
+  background: #eee5f6;
+  border-radius: 12px;
+  color: #6a3d8b;
+  display: inline-flex;
+  height: 46px;
+  justify-content: center;
+  width: 46px;
+}
+
+.service-heading-actions {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  padding-top: 24px;
+}
+
+.service-status,
+.service-demo-label {
+  align-items: center;
+  background: #f5f7f8;
+  border: 1px solid #e1e6e9;
+  border-radius: 999px;
+  color: #68717b;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 7px;
+  padding: 8px 11px;
+}
+
+.service-status > span {
+  background: #e3a73a;
+  border-radius: 50%;
+  height: 7px;
+  width: 7px;
+}
+
+.service-action-button,
+.service-filter-button,
+.service-outline-button {
+  align-items: center;
+  background: #482768;
+  border: 1px solid #482768;
+  border-radius: 9px;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 7px;
+  padding: 9px 12px;
+}
+
+.service-action-button:hover,
+.service-filter-button:hover {
+  background: #5d3483;
+}
+
+.service-metric-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.service-operations-panel,
+.service-queue-panel {
+  margin-top: 24px;
+}
+
+.service-live-dot {
+  background: #e3a73a;
+}
+
+.service-operations-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.service-operation-card {
+  background: #fafbfc;
+  border: 1px solid #edf0f2;
+  border-radius: 12px;
+  min-height: 122px;
+  padding: 16px;
+}
+
+.service-operation-card.positive {
+  border-color: #d7eee6;
+}
+
+.service-operation-card.warning {
+  border-color: #f0dfc0;
+}
+
+.service-operation-card > span {
+  color: #78808a;
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.service-operation-card strong {
+  color: #222630;
+  display: block;
+  font-size: 28px;
+  letter-spacing: -0.5px;
+  margin-top: 12px;
+}
+
+.service-operation-card p {
+  color: #89919a;
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+.service-filter-button {
+  background: #fff;
+  border-color: #dfe5e8;
+  color: #4a525c;
+}
+
+.service-filter-button:hover {
+  background: #f4f7f7;
+  color: #482768;
+}
+
+.service-empty-state {
+  align-items: center;
+  border-top: 1px solid #edf0f2;
+  display: flex;
+  flex-direction: column;
+  padding: 34px 20px 30px;
+  text-align: center;
+}
+
+.service-empty-icon {
+  align-items: center;
+  background: #f1eafa;
+  border-radius: 50%;
+  color: #6a3d8b;
+  display: inline-flex;
+  height: 50px;
+  justify-content: center;
+  width: 50px;
+}
+
+.service-empty-state h3 {
+  color: #303640;
+  font-size: 17px;
+  margin: 14px 0 6px;
+}
+
+.service-empty-state p {
+  color: #78808a;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 560px;
+}
+
+.service-outline-button {
+  background: #fff;
+  border-color: #d7c3e6;
+  color: #6a3d8b;
+  margin-top: 18px;
+}
+
+.service-outline-button:hover {
+  background: #f8f2fc;
+}
+
+.service-dashboard-orange .service-title-icon,
+.service-dashboard-orange .service-empty-icon {
+  background: #fff0dc;
+  color: #b96c12;
+}
+
+.service-dashboard-blue .service-title-icon,
+.service-dashboard-blue .service-empty-icon {
+  background: #e3f0fb;
+  color: #3278ad;
+}
+
+.service-dashboard-pink .service-title-icon,
+.service-dashboard-pink .service-empty-icon {
+  background: #fbe6ef;
+  color: #bd4d7b;
+}
+
+.service-dashboard-green .service-title-icon,
+.service-dashboard-green .service-empty-icon {
+  background: #e2f2ed;
+  color: #32816e;
+}
+
+.service-dashboard-gold .service-title-icon,
+.service-dashboard-gold .service-empty-icon {
+  background: #fff4d8;
+  color: #aa7a12;
+}
+
+.service-dashboard-slate .service-title-icon,
+.service-dashboard-slate .service-empty-icon {
+  background: #e9edf1;
+  color: #55616e;
+}
+
 .admin-layout .topbar {
   background: transparent;
   border: 0;
@@ -195,7 +432,48 @@
   display: inline-flex;
   height: 40px;
   justify-content: center;
+  position: relative;
   width: 40px;
+}
+
+.admin-notification-badge {
+  align-items: center;
+  background: #d83f58;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 9px;
+  font-weight: 750;
+  height: 17px;
+  justify-content: center;
+  min-width: 17px;
+  padding: 0 3px;
+  position: absolute;
+  right: -5px;
+  top: -5px;
+}
+
+.admin-notification-badge.is-unavailable {
+  background: #8a6413;
+}
+
+.admin-layout .mobile-header-icon {
+  position: relative;
+}
+
+.mobile-bottom-notification-count {
+  background: #d83f58;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 16px;
+  min-width: 16px;
+  padding: 0 3px;
+  position: absolute;
+  right: 7px;
+  top: 3px;
 }
 
 .admin-layout .topbar-icon-button:hover {
@@ -1189,16 +1467,22 @@ a.business-module-card:hover {
     justify-content: center;
     min-width: 0;
     padding: 4px 2px;
+    position: relative;
   }
 
   .admin-layout .mobile-bottom-nav-item svg {
     flex: 0 0 20px;
   }
 
-  .admin-layout .mobile-bottom-nav-item span {
+  .admin-layout .mobile-bottom-nav-item span:not(.mobile-bottom-notification-count) {
     font-size: 10px;
     line-height: 1.2;
     white-space: nowrap;
+  }
+
+  .admin-layout .mobile-bottom-nav-item .mobile-bottom-notification-count {
+    font-size: 9px;
+    line-height: 16px;
   }
 
   .admin-layout .mobile-bottom-nav-item:hover,
