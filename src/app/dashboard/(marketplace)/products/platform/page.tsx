@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { AdminListSearch } from "@/components/admin-list-search";
 import { AdminProductActions } from "@/components/admin-product-management";
 import { PlatformStoreSetup } from "@/components/platform-store-setup";
+import { adminSearchPattern, normalizeAdminSearchQuery } from "@/lib/admin-search";
 import { requirePermission } from "@/lib/auth/permissions";
 import { hasCatalogManagementRole, hasSuperAdminRole } from "@/lib/auth/require-admin";
 import { createClient } from "@/lib/supabase/server";
@@ -36,12 +38,13 @@ function isStoreCandidate(value: unknown): value is StoreCandidate {
 export default async function PlatformProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   await requirePermission("products.read");
   const canManage = await hasCatalogManagementRole();
   const isSuperAdmin = canManage && await hasSuperAdminRole();
-  const { status } = await searchParams;
+  const { status, q } = await searchParams;
+  const search = normalizeAdminSearchQuery(q);
   const activeFilter = filters.find(({ value }) => value === status)?.value ?? "live";
   const supabase = await createClient();
   const { store, error: storeError, migrationPending: storeMigrationPending } = await loadPlatformStore(supabase);
@@ -79,6 +82,7 @@ export default async function PlatformProductsPage({
       .order("created_at", { ascending: false })
       .limit(100);
     if (activeFilter !== "all") query = query.eq("status", activeFilter);
+    if (search) query = query.ilike("name", adminSearchPattern(search));
     const result = await query;
     products = result.data;
     productsError = result.error;
@@ -122,12 +126,18 @@ export default async function PlatformProductsPage({
         </section>
       ) : (
         <>
+          <AdminListSearch
+            action="/dashboard/products/platform"
+            placeholder="Search official store products by name"
+            preservedParams={{ status: activeFilter }}
+            query={search}
+          />
           <nav aria-label="Official store product status" className="vendor-filters">
             {filters.map(({ value, label }) => (
               <Link
                 aria-current={activeFilter === value ? "page" : undefined}
                 className={activeFilter === value ? "active" : undefined}
-                href={`/dashboard/products/platform?status=${value}`}
+                href={`/dashboard/products/platform?status=${value}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
                 key={value}
               >
                 {label}
@@ -163,7 +173,7 @@ export default async function PlatformProductsPage({
                       </tr>
                     );
                   }) : (
-                    <tr><td className="collection-message" colSpan={canManage ? 7 : 6}>No {activeFilter === "all" ? "" : `${activeFilter} `}SpaciMore products yet.</td></tr>
+                    <tr><td className="collection-message" colSpan={canManage ? 7 : 6}>{search ? "No official store products match this search and status." : `No ${activeFilter === "all" ? "" : `${activeFilter} `}SpaciMore products yet.`}</td></tr>
                   )}
                 </tbody>
               </table>

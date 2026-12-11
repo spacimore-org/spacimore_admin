@@ -1,5 +1,7 @@
 import { ProductReviewForm } from "@/components/product-review-form";
+import { AdminListSearch } from "@/components/admin-list-search";
 import { hasPermission, requirePermission } from "@/lib/auth/permissions";
+import { adminSearchPattern, normalizeAdminSearchQuery } from "@/lib/admin-search";
 import { hasCatalogManagementRole } from "@/lib/auth/require-admin";
 import { loadPlatformStore } from "@/lib/platform-store";
 import { createClient } from "@/lib/supabase/server";
@@ -19,10 +21,11 @@ const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   await requirePermission("products.read");
-  const { status } = await searchParams;
+  const { status, q } = await searchParams;
+  const search = normalizeAdminSearchQuery(q);
   const activeFilter = filters.find(({ value }) => value === status)?.value ?? "pending";
   const [canReview, canManage] = await Promise.all([
     hasPermission("products.review"),
@@ -40,6 +43,7 @@ export default async function ProductsPage({
       .limit(100);
     if (store) query = query.neq("vendor_id", store.user_id);
     if (activeFilter !== "all") query = query.eq("status", activeFilter);
+    if (search) query = query.ilike("name", adminSearchPattern(search));
     return await query;
   })();
   const products = productResult?.data;
@@ -60,9 +64,15 @@ export default async function ProductsPage({
           <Link className="overview-link" href="/dashboard/categories">Manage categories <span aria-hidden="true">→</span></Link>
         </div>
       </div>
+      <AdminListSearch
+        action="/dashboard/products"
+        placeholder="Search products by name"
+        preservedParams={{ status: activeFilter }}
+        query={search}
+      />
       <nav aria-label="Product status" className="vendor-filters">
         {filters.map(({ value, label }) => (
-          <Link aria-current={activeFilter === value ? "page" : undefined} className={activeFilter === value ? "active" : undefined} href={`/dashboard/products?status=${value}`} key={value}>{label}</Link>
+          <Link aria-current={activeFilter === value ? "page" : undefined} className={activeFilter === value ? "active" : undefined} href={`/dashboard/products?status=${value}${search ? `&q=${encodeURIComponent(search)}` : ""}`} key={value}>{label}</Link>
         ))}
       </nav>
       <section className="panel collection-panel">
@@ -103,7 +113,7 @@ export default async function ProductsPage({
                   </tr>
                 );
               }) : (
-                <tr><td className="collection-message" colSpan={showActions ? 7 : 6}>No {activeFilter === "all" ? "" : `${activeFilter} `}vendor submissions.</td></tr>
+                <tr><td className="collection-message" colSpan={showActions ? 7 : 6}>{search ? "No products match this search and status." : `No ${activeFilter === "all" ? "" : `${activeFilter} `}vendor submissions.`}</td></tr>
               )}
             </tbody>
           </table>

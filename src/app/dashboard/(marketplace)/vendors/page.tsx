@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { AdminListSearch } from "@/components/admin-list-search";
 import { requirePermission } from "@/lib/auth/permissions";
+import { adminSearchPattern, normalizeAdminSearchQuery } from "@/lib/admin-search";
 import { loadPlatformStore } from "@/lib/platform-store";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,22 +19,61 @@ function vendorName(vendor: { business_name: string | null; store_name: string |
 export default async function VendorsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   await requirePermission("vendors.read");
-  const { status } = await searchParams;
+  const { status, q } = await searchParams;
+  const search = normalizeAdminSearchQuery(q);
   const activeFilter = filters.find(({ value }) => value === status)?.value ?? "pending";
   const supabase = await createClient();
   const { store, error: storeError } = await loadPlatformStore(supabase);
-  let query = supabase
-    .from("vendor_profiles")
-    .select("user_id, seller_type, legal_full_name, business_name, store_name, contact_email, verification_status, created_at")
-    .order("created_at", { ascending: false });
-  if (store) query = query.neq("user_id", store.user_id);
-  if (activeFilter !== "all") query = query.eq("verification_status", activeFilter);
-  const vendorResult = storeError ? null : await query;
-  const vendors = vendorResult?.data ?? null;
-  const error = storeError || vendorResult?.error;
+  const createVendorQuery = () => {
+    let query = supabase
+      .from("vendor_profiles")
+      .select("user_id, seller_type, legal_full_name, business_name, store_name, contact_email, verification_status, created_at")
+      .order("created_at", { ascending: false });
+    if (store) query = query.neq("user_id", store.user_id);
+    if (activeFilter !== "all") query = query.eq("verification_status", activeFilter);
+    return query;
+  };
+  let vendors: Array<{
+    user_id: string;
+    seller_type: string;
+    legal_full_name: string;
+    business_name: string | null;
+    store_name: string | null;
+    contact_email: string;
+    verification_status: string;
+    created_at: string;
+  }> | null = null;
+  let error: unknown = storeError;
+
+  if (!storeError) {
+    if (search) {
+      const pattern = adminSearchPattern(search);
+      const results = await Promise.all([
+        createVendorQuery().ilike("store_name", pattern).limit(100),
+        createVendorQuery().ilike("business_name", pattern).limit(100),
+        createVendorQuery().ilike("legal_full_name", pattern).limit(100),
+        createVendorQuery().ilike("contact_email", pattern).limit(100),
+      ]);
+      const failedResult = results.find((result) => result.error);
+      if (failedResult?.error) error = failedResult.error;
+      else {
+        const uniqueVendors = new Map<string, NonNullable<typeof results[number]["data"]>[number]>();
+        for (const result of results) {
+          for (const vendor of result.data ?? []) uniqueVendors.set(vendor.user_id, vendor);
+        }
+        vendors = [...uniqueVendors.values()].sort((first, second) =>
+          second.created_at.localeCompare(first.created_at),
+        );
+      }
+    } else {
+      const result = await createVendorQuery();
+      vendors = result.data;
+      error = result.error;
+    }
+  }
   const errorCode = typeof error === "object" && error !== null && "code" in error ? error.code : null;
 
   if (error) console.error("Unable to load vendor applications.", error);
@@ -47,9 +88,15 @@ export default async function VendorsPage({
         </div>
         <span className="date-chip">{error ? "Unavailable" : `${vendors?.length ?? 0} vendors`}</span>
       </div>
+      <AdminListSearch
+        action="/dashboard/vendors"
+        placeholder="Search vendors by name or email"
+        preservedParams={{ status: activeFilter }}
+        query={search}
+      />
       <nav aria-label="Vendor status" className="vendor-filters">
         {filters.map(({ value, label }) => (
-          <Link aria-current={activeFilter === value ? "page" : undefined} className={activeFilter === value ? "active" : undefined} href={`/dashboard/vendors?status=${value}`} key={value}>{label}</Link>
+          <Link aria-current={activeFilter === value ? "page" : undefined} className={activeFilter === value ? "active" : undefined} href={`/dashboard/vendors?status=${value}${search ? `&q=${encodeURIComponent(search)}` : ""}`} key={value}>{label}</Link>
         ))}
       </nav>
       <section className="panel collection-panel">
@@ -74,8 +121,8 @@ export default async function VendorsPage({
                   <td><span className={`user-status vendor-status-${vendor.verification_status}`}>{vendor.verification_status}</span></td>
                   <td><Link className="overview-link" href={`/dashboard/vendors/${vendor.user_id}`}>Review <span aria-hidden="true">→</span></Link></td>
                 </tr>
-              )) : (
-                <tr><td className="collection-message" colSpan={6}>No {activeFilter === "all" ? "" : `${activeFilter} `}vendor applications.</td></tr>
+              )              ) : (
+                <tr><td className="collection-message" colSpan={6}>{search ? "No vendors match this search and status." : `No ${activeFilter === "all" ? "" : `${activeFilter} `}vendor applications.`}</td></tr>
               )}
             </tbody>
           </table>

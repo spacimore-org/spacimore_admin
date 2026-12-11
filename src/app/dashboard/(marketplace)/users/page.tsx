@@ -1,4 +1,6 @@
+import { AdminListSearch } from "@/components/admin-list-search";
 import { requirePermission } from "@/lib/auth/permissions";
+import { adminSearchPattern, normalizeAdminSearchQuery } from "@/lib/admin-search";
 import { createClient } from "@/lib/supabase/server";
 
 function formatJoinedDate(value: string) {
@@ -8,14 +10,52 @@ function formatJoinedDate(value: string) {
   }).format(new Date(value));
 }
 
-export default async function UsersPage() {
+export default async function UsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   await requirePermission("users.read");
+  const { q } = await searchParams;
+  const search = normalizeAdminSearchQuery(q);
   const supabase = await createClient();
-  const { data: users, error } = await supabase
-    .from("admin_user_directory")
-    .select("id, email, first_name, last_name, email_confirmed_at, created_at")
-    .eq("account_role", "buyer")
-    .order("created_at", { ascending: false });
+  let users: Array<{
+    id: string;
+    email: string | null;
+    first_name: string | null;
+    last_name: string | null;
+    email_confirmed_at: string | null;
+    created_at: string;
+  }> | null = null;
+  let error: { code?: string } | null = null;
+
+  if (search) {
+    const pattern = adminSearchPattern(search);
+    const results = await Promise.all([
+      supabase.from("admin_user_directory").select("id, email, first_name, last_name, email_confirmed_at, created_at").eq("account_role", "buyer").ilike("email", pattern).order("created_at", { ascending: false }).limit(100),
+      supabase.from("admin_user_directory").select("id, email, first_name, last_name, email_confirmed_at, created_at").eq("account_role", "buyer").ilike("first_name", pattern).order("created_at", { ascending: false }).limit(100),
+      supabase.from("admin_user_directory").select("id, email, first_name, last_name, email_confirmed_at, created_at").eq("account_role", "buyer").ilike("last_name", pattern).order("created_at", { ascending: false }).limit(100),
+    ]);
+    const failedResult = results.find((result) => result.error);
+    if (failedResult?.error) error = failedResult.error;
+    else {
+      const uniqueUsers = new Map<string, NonNullable<typeof results[number]["data"]>[number]>();
+      for (const result of results) {
+        for (const user of result.data ?? []) uniqueUsers.set(user.id, user);
+      }
+      users = [...uniqueUsers.values()].sort((first, second) =>
+        second.created_at.localeCompare(first.created_at),
+      );
+    }
+  } else {
+    const result = await supabase
+      .from("admin_user_directory")
+      .select("id, email, first_name, last_name, email_confirmed_at, created_at")
+      .eq("account_role", "buyer")
+      .order("created_at", { ascending: false });
+    users = result.data;
+    error = result.error;
+  }
 
   if (error) {
     console.error("Unable to load the admin user directory.", error);
@@ -31,6 +71,7 @@ export default async function UsersPage() {
         </div>
         <span className="date-chip">{error ? "Unavailable" : `${users?.length ?? 0} accounts`}</span>
       </div>
+      <AdminListSearch action="/dashboard/users" placeholder="Search customers by name or email" query={search} />
       <section className="panel collection-panel">
         <div className="table-scroll">
           <table>
@@ -71,7 +112,7 @@ export default async function UsersPage() {
               ) : (
                 <tr>
                   <td className="collection-message" colSpan={4}>
-                    No marketplace accounts found.
+                    {search ? "No marketplace customers match this search." : "No marketplace accounts found."}
                   </td>
                 </tr>
               )}

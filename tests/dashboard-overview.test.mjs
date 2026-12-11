@@ -82,7 +82,7 @@ test("sidebar separates system navigation from marketplace operations", () => {
   assert.match(sidebar, /activeWhen: \(pathname\) => pathname === "\/dashboard\/products"/);
   assert.match(sidebar, /pathname\.startsWith\("\/dashboard\/products\/platform"\)/);
   assert.match(sidebar, /itemsByArea: Record<DashboardArea, NavItem\[]>/);
-  assert.match(sidebar, /label: "System Settings".*disabled: true/);
+  assert.match(sidebar, /href: "\/dashboard\/system-settings", label: "System Settings"/);
   assert.ok(overviewItems);
   assert.ok(marketplaceItems);
   for (const label of ["Accommodation", "Food", "Events", "Free Giveaways", "Community Networking", "Banner Ad", "Ads Management"]) {

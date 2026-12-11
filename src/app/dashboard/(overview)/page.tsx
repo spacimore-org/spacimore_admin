@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, BadgeCheck, Gift, Package, UsersRound, Wallet } from "lucide-react";
+import { Activity, BadgeCheck, Gift, Package, Settings, UsersRound, Wallet } from "lucide-react";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { loadPlatformStore } from "@/lib/platform-store";
@@ -64,6 +64,8 @@ export default async function SystemOverviewPage() {
     { label: "Agents", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: UsersRound, href: "/dashboard/agent-management" },
     { label: "Spacekoins", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: Wallet, href: "/dashboard/spacekoin-management" },
     { label: "Reward Systems", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: Gift, href: "/dashboard/rewards-management" },
+    { label: "Communications & Apps", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: Activity, href: "/dashboard/communications-apps" },
+    { label: "Business & System Management", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: Settings, href: "/dashboard/business-system-management" },
   ];
   const connectedCount = modules.filter(({ state }) => state === "connected").length;
   const marketplaceOrderCount = !canReadOrders || ordersResult.error || ordersResult.count === null

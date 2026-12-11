@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   BadgePercent,
   BarChart3,
+  Bell,
   ArrowLeftRight,
   CalendarDays,
   ClipboardList,
@@ -10,14 +11,22 @@ import {
   FileText,
   Gift,
   Hammer,
+  History,
   LayoutDashboard,
+  Megaphone,
+  MessagesSquare,
+  Monitor,
   Package,
   Receipt,
   RotateCcw,
   ShoppingCart,
   Share2,
+  ShieldCheck,
+  Smartphone,
   Star,
+  Settings,
   Tags,
+  Truck,
   UsersRound,
   WalletCards,
   Warehouse,
@@ -25,7 +34,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type ManagementArea = "ecommerce" | "artisans" | "storage" | "agents" | "spacekoin" | "rewards";
+export type ManagementArea =
+  | "ecommerce"
+  | "artisans"
+  | "storage"
+  | "agents"
+  | "spacekoin"
+  | "rewards"
+  | "communications"
+  | "business"
+  | "system-settings";
 export type DashboardArea = "overview" | "marketplace" | ManagementArea;
 
 export const dashboardAreaNames: Record<DashboardArea, string> = {
@@ -37,6 +55,9 @@ export const dashboardAreaNames: Record<DashboardArea, string> = {
   agents: "Agent Management",
   spacekoin: "SpaceKoin Management",
   rewards: "Rewards Management",
+  communications: "Communications & Apps",
+  business: "Business & System Management",
+  "system-settings": "System Settings",
 };
 
 export const dashboardHomeHrefs: Record<DashboardArea, string> = {
@@ -48,6 +69,9 @@ export const dashboardHomeHrefs: Record<DashboardArea, string> = {
   agents: "/dashboard/agent-management",
   spacekoin: "/dashboard/spacekoin-management",
   rewards: "/dashboard/rewards-management",
+  communications: "/dashboard/communications-apps",
+  business: "/dashboard/business-system-management",
+  "system-settings": "/dashboard/system-settings",
 };
 
 export type ManagementSection = {
@@ -56,13 +80,15 @@ export type ManagementSection = {
   label: string;
   description: string;
   icon: LucideIcon;
+  scope?: string;
+  previewItems?: string[];
 };
 
 type ManagementDashboardConfig = {
   title: string;
   category: string;
   description: string;
-  accent: "orange" | "gold" | "green" | "blue";
+  accent: "orange" | "gold" | "green" | "blue" | "slate";
   metrics: Array<{ label: string; value: string; note: string; icon: LucideIcon }>;
   sections: ManagementSection[];
 };
@@ -204,6 +230,104 @@ export const managementDashboards: Record<ManagementArea, ManagementDashboardCon
       { slug: "referrals-management", label: "Referrals Management", description: "Manage referral activity and programme records.", icon: Share2 },
       { slug: "reward-redemptions", label: "Reward Redemptions", description: "Review rewards claimed and redemption activity.", icon: Gift },
       { slug: "rewards-transactions", label: "Rewards Transactions", description: "Review rewards transactions and adjustments.", icon: ArrowLeftRight },
+    ]),
+  },
+  communications: {
+    title: "Communications & Apps",
+    category: "Platform",
+    description: "A standalone workspace for platform messaging, support and collaboration tools.",
+    accent: "blue",
+    metrics: [
+      { label: "Notifications", value: "—", note: "No notification data connected", icon: Bell },
+      { label: "Support conversations", value: "—", note: "No support data connected", icon: MessagesSquare },
+      { label: "Scheduled events", value: "—", note: "No scheduling data connected", icon: CalendarDays },
+      { label: "Forms", value: "—", note: "No form data connected", icon: FileText },
+    ],
+    sections: makeSections("/dashboard/communications-apps", [
+      { slug: "", label: "Overview", description: "Communications activity and workspace status.", icon: LayoutDashboard },
+      { slug: "mail-notifications", label: "Mail & Notifications", description: "Manage platform email and notification activity.", icon: Bell },
+      { slug: "livechat-support", label: "Livechat & Support", description: "Review support conversations and live chat activity.", icon: MessagesSquare },
+      { slug: "file-management", label: "File Management", description: "Organize platform files and shared documents.", icon: FileText },
+      { slug: "calendar-scheduling", label: "Calendar & Scheduling", description: "Manage calendars, schedules and upcoming events.", icon: CalendarDays },
+      { slug: "task-management", label: "Task Management", description: "Track tasks and work queues.", icon: ClipboardList },
+      { slug: "forms-applications", label: "Forms & Applications", description: "Manage submitted forms and applications.", icon: FileText },
+    ]),
+  },
+  "system-settings": {
+    title: "System Settings",
+    category: "Platform Administration",
+    description: "Shared configuration workspace for the SpaciMore web and mobile apps.",
+    accent: "slate",
+    metrics: [
+      { label: "Platform configuration", value: "—", note: "Settings API not connected", icon: Settings },
+      { label: "Web app", value: "—", note: "Settings API not connected", icon: Monitor },
+      { label: "Mobile app", value: "—", note: "Settings API not connected", icon: Smartphone },
+      { label: "Access & audit", value: "—", note: "Settings API not connected", icon: ShieldCheck },
+    ],
+    sections: makeSections("/dashboard/system-settings", [
+      { slug: "", label: "Platform Overview", description: "Review shared web and mobile configuration status.", icon: LayoutDashboard },
+      {
+        slug: "general-settings",
+        label: "General Settings",
+        description: "Shared platform identity, locale and regional defaults.",
+        icon: Settings,
+        scope: "Shared",
+        previewItems: ["Platform name", "Branding", "Default language", "Time zone", "Supported regions"],
+      },
+      {
+        slug: "web-app-settings",
+        label: "Web App Settings",
+        description: "Configuration specific to the SpaciMore web application.",
+        icon: Monitor,
+        scope: "Web app",
+        previewItems: ["Web availability", "Maintenance mode", "Site navigation", "Web feature availability"],
+      },
+      {
+        slug: "mobile-app-settings",
+        label: "Mobile App Settings",
+        description: "Configuration specific to the SpaciMore mobile applications.",
+        icon: Smartphone,
+        scope: "Mobile app",
+        previewItems: ["App availability", "Minimum supported version", "Recommended version", "Update notice"],
+      },
+      {
+        slug: "features-access",
+        label: "Features & Access",
+        description: "Manage feature availability, roles and permissions across the platform.",
+        icon: ShieldCheck,
+        scope: "Web & mobile",
+        previewItems: ["Feature flags", "Module availability", "Admin roles", "Permission policies"],
+      },
+      {
+        slug: "audit-log",
+        label: "Audit Log",
+        description: "Review the history of system configuration changes.",
+        icon: History,
+        scope: "Web & mobile",
+        previewItems: ["Setting changes", "Changed by", "Date and time", "Change summary"],
+      },
+    ]),
+  },
+  business: {
+    title: "Business & System Management",
+    category: "Platform",
+    description: "A standalone workspace for business operations, teams and platform analytics.",
+    accent: "slate",
+    metrics: [
+      { label: "Business records", value: "—", note: "No business data connected", icon: UsersRound },
+      { label: "Projects", value: "—", note: "No project data connected", icon: ClipboardList },
+      { label: "Operations", value: "—", note: "No operations data connected", icon: Truck },
+      { label: "Analytics", value: "—", note: "No analytics data connected", icon: BarChart3 },
+    ],
+    sections: makeSections("/dashboard/business-system-management", [
+      { slug: "", label: "Business Overview", description: "Business operations and workspace status.", icon: LayoutDashboard },
+      { slug: "crm", label: "CRM", description: "Manage customer relationships and business contacts.", icon: UsersRound },
+      { slug: "project-management", label: "Project Management", description: "Organize projects, owners and delivery status.", icon: ClipboardList },
+      { slug: "hr-management", label: "HR Management", description: "Manage workforce records and HR operations.", icon: UsersRound },
+      { slug: "marketing-management", label: "Marketing Management", description: "Coordinate marketing operations and campaigns.", icon: Megaphone },
+      { slug: "logistics-management", label: "Logistics Management", description: "Monitor logistics and operational workflows.", icon: Truck },
+      { slug: "saas-management", label: "Saas Management", description: "Manage SaaS services and platform subscriptions.", icon: Wrench },
+      { slug: "charts-data-analytics", label: "Charts & Data Analytics", description: "Review business charts and analytics workspace.", icon: BarChart3 },
     ]),
   },
 };

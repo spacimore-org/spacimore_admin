@@ -22,6 +22,7 @@ import {
 import type { Permission } from "@/lib/auth/permissions";
 import { dashboardAreaNames, dashboardHomeHrefs, managementDashboards } from "@/lib/management-dashboards";
 import { SidebarNav, type DashboardArea } from "@/components/sidebar-nav";
+import { DashboardSearchProvider, DashboardSearchTrigger } from "@/components/dashboard-search";
 import {
   DashboardLocationAndTime,
   DashboardLocationTimeProvider,
@@ -159,6 +160,7 @@ export function MobileNavigation({
             <Menu aria-hidden="true" size={21} />
           </button>
           <div className="mobile-header-actions">
+            <DashboardSearchTrigger mode="mobile" />
             <Link
               aria-label={unreadNotifications === null
                 ? "Notifications unavailable"
@@ -357,36 +359,39 @@ export function DashboardHeader({
   unreadNotifications: number | null;
 }) {
   return (
-    <DashboardLocationTimeProvider>
-      <MobileNavigation
-        allowedPermissions={allowedPermissions}
-        area={area}
-        avatarUrl={avatarUrl}
-        email={email}
-        unreadNotifications={unreadNotifications}
-      />
-      <header className="topbar">
-        <div className="topbar-left">
-          <DashboardLocationAndTime iconSize={16} />
-        </div>
-        <div className="topbar-actions">
-          <Link
-            aria-label={unreadNotifications === null
-              ? "Notifications unavailable"
-              : unreadNotifications ? `View notifications, ${unreadNotifications} unread` : "View notifications"}
-            className="topbar-icon-button"
-            href="/dashboard/notifications"
-          >
-            <Bell aria-hidden="true" size={19} />
-            {unreadNotifications === null ? (
-              <span className="admin-notification-badge is-unavailable">!</span>
-            ) : unreadNotifications ? (
-              <span className="admin-notification-badge">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
-            ) : null}
-          </Link>
-          <ProfileAvatar avatarUrl={avatarUrl} email={email} />
-        </div>
-      </header>
-    </DashboardLocationTimeProvider>
+    <DashboardSearchProvider allowedPermissions={allowedPermissions}>
+      <DashboardLocationTimeProvider>
+        <MobileNavigation
+          allowedPermissions={allowedPermissions}
+          area={area}
+          avatarUrl={avatarUrl}
+          email={email}
+          unreadNotifications={unreadNotifications}
+        />
+        <header className="topbar">
+          <div className="topbar-left">
+            <DashboardLocationAndTime iconSize={16} />
+          </div>
+          <div className="topbar-actions">
+            <DashboardSearchTrigger mode="desktop" />
+            <Link
+              aria-label={unreadNotifications === null
+                ? "Notifications unavailable"
+                : unreadNotifications ? `View notifications, ${unreadNotifications} unread` : "View notifications"}
+              className="topbar-icon-button"
+              href="/dashboard/notifications"
+            >
+              <Bell aria-hidden="true" size={19} />
+              {unreadNotifications === null ? (
+                <span className="admin-notification-badge is-unavailable">!</span>
+              ) : unreadNotifications ? (
+                <span className="admin-notification-badge">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+              ) : null}
+            </Link>
+            <ProfileAvatar avatarUrl={avatarUrl} email={email} />
+          </div>
+        </header>
+      </DashboardLocationTimeProvider>
+    </DashboardSearchProvider>
   );
 }
