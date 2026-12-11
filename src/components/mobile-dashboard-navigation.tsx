@@ -17,8 +17,10 @@ import {
   Wallet,
   X,
   Zap,
+  type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
+import { dashboardAreaNames, dashboardHomeHrefs, managementDashboards } from "@/lib/management-dashboards";
 import { SidebarNav, type DashboardArea } from "@/components/sidebar-nav";
 import {
   DashboardLocationAndTime,
@@ -31,7 +33,7 @@ type QuickAction = {
   label: string;
   href: string;
   permission?: Permission;
-  icon: typeof ClipboardList;
+  icon: LucideIcon;
 };
 
 const marketplaceQuickActions: QuickAction[] = [
@@ -124,7 +126,16 @@ export function MobileNavigation({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activePanel, closeMenu, closePanel, isMenuOpen]);
 
-  const availableQuickActions = (area === "marketplace" ? marketplaceQuickActions : overviewQuickActions).filter(({ permission }) =>
+  const areaQuickActions: QuickAction[] = area === "marketplace"
+    ? marketplaceQuickActions
+    : area === "overview"
+      ? overviewQuickActions
+      : managementDashboards[area].sections.slice(1, 6).map(({ href, icon, label }) => ({
+        label,
+        href,
+        icon,
+      }));
+  const availableQuickActions = areaQuickActions.filter(({ permission }) =>
     !permission || allowedPermissions.includes(permission),
   );
   const panelTitle = activePanel === "quick-action"
@@ -205,9 +216,9 @@ export function MobileNavigation({
                 <X aria-hidden="true" size={20} />
               </button>
             </div>
-            <Link className="sidebar-brand" href={area === "marketplace" ? "/dashboard/marketplace" : "/dashboard"} onClick={closeMenu}>
+            <Link className="sidebar-brand" href={dashboardHomeHrefs[area]} onClick={closeMenu}>
               <span className="brand-symbol">S</span>
-              <span>SpaciMore<span className="brand-admin">{area === "marketplace" ? " Marketplace" : " Overview"}</span></span>
+              <span>SpaciMore<span className="brand-admin">{dashboardAreaNames[area]}</span></span>
             </Link>
             <SidebarNav allowedPermissions={allowedPermissions} area={area} onNavigate={closeMenu} />
           </aside>

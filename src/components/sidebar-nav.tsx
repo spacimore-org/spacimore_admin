@@ -29,8 +29,14 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
+import {
+  dashboardAreaNames,
+  dashboardHomeHrefs,
+  managementDashboards,
+  type DashboardArea,
+} from "@/lib/management-dashboards";
 
-export type DashboardArea = "overview" | "marketplace";
+export type { DashboardArea } from "@/lib/management-dashboards";
 
 type NavItem = {
   href: string;
@@ -53,20 +59,56 @@ const itemsByArea: Record<DashboardArea, NavItem[]> = {
     { href: "/dashboard/services/events", label: "Events", icon: ClipboardList, group: "Hospitality & Experiences" },
     { href: "/dashboard/services/free-giveaways", label: "Free Giveaways", icon: Gift, group: "Community" },
     { href: "/dashboard/services/community-networking", label: "Community Networking", icon: UsersRound, group: "Community" },
-    { href: "/dashboard/services/rewards-management", label: "Rewards Management", icon: BadgeCheck, group: "Community" },
+    { href: "/dashboard/rewards-management", label: "Rewards Management", icon: BadgeCheck, group: "Community" },
     { href: "/dashboard/services/banner-ad", label: "Banner Ad", icon: Megaphone, group: "Marketing & Growth" },
     { href: "/dashboard/services/ads-management", label: "Ads Management", icon: BarChart3, group: "Marketing & Growth" },
-    { href: "/dashboard/services/agent-management", label: "Agent Management", icon: UserRoundCog, group: "Marketing & Growth" },
-    { href: "/dashboard/services/ecommerce-management", label: "Ecommerce Management", icon: ShoppingBag, group: "Commerce" },
-    { href: "/dashboard/services/artisan-management", label: "Artisan Management", icon: Hammer, group: "Commerce" },
-    { href: "/dashboard/services/storage-space-management", label: "Storage Space Management", icon: Warehouse, group: "Hospitality & Experiences" },
-    { href: "/dashboard/services/spacekoin-management", label: "SpaceKoin Management", icon: Coins, group: "Platform" },
+    { href: "/dashboard/agent-management", label: "Agent Management", icon: UserRoundCog, group: "Marketing & Growth" },
+    { href: "/dashboard/ecommerce-management", label: "Ecommerce Management", icon: ShoppingBag, group: "Commerce" },
+    { href: "/dashboard/artisan-management", label: "Artisan Management", icon: Hammer, group: "Commerce" },
+    { href: "/dashboard/storage-space-management", label: "Storage Space Management", icon: Warehouse, group: "Hospitality & Experiences" },
+    { href: "/dashboard/spacekoin-management", label: "SpaceKoin Management", icon: Coins, group: "Platform" },
     { href: "/dashboard/services/communication-apps", label: "Communication & Apps", icon: MessagesSquare, group: "Platform" },
     { href: "/dashboard/services/business-system-management", label: "Business & System Management", icon: Settings, group: "Platform" },
     { href: "/dashboard/finance", label: "Revenue & Finance", icon: Wallet, group: "Platform", permission: "finance.read" },
     { href: "/dashboard/audit", label: "Reports & Audit Log", icon: ScrollText, group: "Platform", permission: "audit.read" },
     { href: "/dashboard", label: "System Settings", icon: Settings, group: "Platform", disabled: true },
   ],
+  ecommerce: managementDashboards.ecommerce.sections.map(({ href, label, icon }) => ({
+    href,
+    label,
+    icon,
+    group: "Ecommerce",
+  })),
+  artisans: managementDashboards.artisans.sections.map(({ href, label, icon }) => ({
+    href,
+    label,
+    icon,
+    group: "Artisan Services",
+  })),
+  storage: managementDashboards.storage.sections.map(({ href, label, icon }) => ({
+    href,
+    label,
+    icon,
+    group: "Storage",
+  })),
+  agents: managementDashboards.agents.sections.map(({ href, label, icon }) => ({
+    href,
+    label,
+    icon,
+    group: "Agents",
+  })),
+  spacekoin: managementDashboards.spacekoin.sections.map(({ href, label, icon }) => ({
+    href,
+    label,
+    icon,
+    group: "SpaceKoin",
+  })),
+  rewards: managementDashboards.rewards.sections.map(({ href, label, icon }) => ({
+    href,
+    label,
+    icon,
+    group: "Rewards",
+  })),
   marketplace: [
     { href: "/dashboard/marketplace", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell, group: "Workspace" },
@@ -115,9 +157,9 @@ export function SidebarNav({
   });
 
   return (
-    <nav className="sidebar-nav" aria-label={`${area === "overview" ? "System" : "Marketplace"} navigation`}>
-      {area === "marketplace" ? (
-        <Link className="back-to-main-link" href="/dashboard" onClick={onNavigate}>
+    <nav className="sidebar-nav" aria-label={`${dashboardAreaNames[area]} navigation`}>
+      {area !== "overview" ? (
+        <Link className="back-to-main-link" href={dashboardHomeHrefs.overview} onClick={onNavigate}>
           <span aria-hidden="true" className="back-to-main-icon"><ChevronLeft size={17} strokeWidth={2} /></span>
           <span>Back to main</span>
         </Link>

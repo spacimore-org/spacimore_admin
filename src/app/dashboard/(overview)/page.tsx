@@ -46,24 +46,24 @@ export default async function SystemOverviewPage() {
   }> = [
     {
       label: "Ecommerce",
-      value: !canReadOrders || ordersResult.error || ordersResult.count === null ? "—" : ordersResult.count.toLocaleString(),
-      detail: "Marketplace orders",
-      state: !canReadOrders ? "restricted" : ordersResult.error ? "unavailable" : "connected",
+      value: "—",
+      detail: "Standalone UI workspace",
+      state: "not-connected",
       icon: Package,
-      href: "/dashboard/marketplace",
+      href: "/dashboard/ecommerce-management",
     },
     {
       label: "Artisans",
-      value: !canReadVendors || vendorsResult.error || vendorsResult.count === null ? "—" : vendorsResult.count.toLocaleString(),
-      detail: "Vendor profiles",
-      state: !canReadVendors ? "restricted" : vendorsResult.error ? "unavailable" : "connected",
+      value: "—",
+      detail: "Standalone UI workspace",
+      state: "not-connected",
       icon: BadgeCheck,
-      href: "/dashboard/vendors",
+      href: "/dashboard/artisan-management",
     },
-    { label: "Storage Space", value: "—", detail: "No connected data source", state: "not-connected", icon: Package },
-    { label: "Agents", value: "—", detail: "No connected data source", state: "not-connected", icon: UsersRound },
-    { label: "Spacekoins", value: "—", detail: "No connected data source", state: "not-connected", icon: Wallet },
-    { label: "Reward Systems", value: "—", detail: "No connected data source", state: "not-connected", icon: Gift },
+    { label: "Storage Space", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: Package, href: "/dashboard/storage-space-management" },
+    { label: "Agents", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: UsersRound, href: "/dashboard/agent-management" },
+    { label: "Spacekoins", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: Wallet, href: "/dashboard/spacekoin-management" },
+    { label: "Reward Systems", value: "—", detail: "Standalone UI workspace", state: "not-connected", icon: Gift, href: "/dashboard/rewards-management" },
   ];
   const connectedCount = modules.filter(({ state }) => state === "connected").length;
   const marketplaceOrderCount = !canReadOrders || ordersResult.error || ordersResult.count === null

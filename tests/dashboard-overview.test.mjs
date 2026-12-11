@@ -70,8 +70,9 @@ test("system services and marketplace revenue are shown in their separate dashbo
 test("sidebar separates system navigation from marketplace operations", () => {
   const sidebar = read("src/components/sidebar-nav.tsx");
   const styles = read("src/app/dashboard/dashboard.css");
-  const overviewItems = sidebar.match(/overview:\s*\[([\s\S]*?)\r?\n  \],\r?\n  marketplace:/)?.[1];
-  const marketplaceItems = sidebar.match(/marketplace:\s*\[([\s\S]*?)\r?\n  \],\r?\n};/)?.[1];
+  const areaItems = (area) => sidebar.match(new RegExp(`${area}:\\s*\\[([\\s\\S]*?)\\r?\\n  \\](?:,\\r?\\n|\\r?\\n};)`))?.[1];
+  const overviewItems = areaItems("overview");
+  const marketplaceItems = areaItems("marketplace");
 
   assert.match(sidebar, /label: "Overview"/);
   assert.doesNotMatch(sidebar, /label: "Dashboard"/);
@@ -91,7 +92,7 @@ test("sidebar separates system navigation from marketplace operations", () => {
   for (const route of ["/dashboard/orders", "/dashboard/vendors", "/dashboard/products", "/dashboard/users", "/dashboard/audit", "/dashboard/shipments"]) {
     assert.ok(sidebar.includes(route));
   }
-  assert.match(sidebar, /area === "marketplace"[\s\S]*href="\/dashboard"[\s\S]*Back to main/);
+  assert.match(sidebar, /area !== "overview"[\s\S]*href=\{dashboardHomeHrefs\.overview\}[\s\S]*Back to main/);
   assert.match(sidebar, /ChevronLeft/);
   assert.match(styles, /\.back-to-main-icon \{[\s\S]*border-radius: 50%/);
 });
