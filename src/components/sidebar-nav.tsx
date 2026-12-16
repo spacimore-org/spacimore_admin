@@ -155,6 +155,7 @@ const itemsByArea: Record<DashboardArea, NavItem[]> = {
     { href: "/dashboard/fulfillment", label: "Fulfillment", icon: PackageCheck, group: "Operations", permission: "orders.read" },
     { href: "/dashboard/delivery-partners", label: "Riders & delivery partners", icon: Truck, group: "Operations", permission: "delivery_partners.manage" },
     { href: "/dashboard/shipments", label: "Shipments", icon: Building2, group: "Operations", permission: "shipments.read" },
+    { href: "/dashboard/warehousing", label: "Merchant Warehousing", icon: Warehouse, group: "Operations", permission: "warehousing.read" },
     { href: "/dashboard/vendor-earnings", label: "Vendor earnings", icon: BarChart3, group: "Finance", permission: "vendor_earnings.read" },
   ],
 };

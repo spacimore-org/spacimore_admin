@@ -2195,14 +2195,32 @@ a.business-module-card:hover {
 .shipment-partner-create { margin-bottom: 16px; }
 .shipment-partner-create .shipment-action-form > button { justify-self: start; }
 .collection-panel table input, .collection-panel table select, .collection-panel table textarea { font-size: 12px; max-width: 210px; width: 100%; }
+.warehouse-admin-list { display: grid; }
+.warehouse-operations-panel { margin-bottom: 16px; }
+.warehouse-admin-row { align-items: center; border-bottom: 1px solid #e8e5ee; display: grid; gap: 8px 16px; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1.4fr) auto; padding: 14px 18px; }
+.warehouse-admin-row:last-child { border-bottom: 0; }
+.warehouse-admin-row > div { display: grid; gap: 3px; }
+.warehouse-admin-row > div span, .warehouse-admin-row small { color: #716b7d; font-size: 11px; overflow-wrap: anywhere; }
+.warehouse-admin-controls { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px; }
+.warehouse-admin-form { align-content: start; background: #fff; border: 1px solid #e8e5ee; border-radius: 8px; display: grid; gap: 12px; padding: 16px; }
+.warehouse-admin-form h3 { font-size: 14px; margin: 0; }
+.warehouse-admin-form label { color: #514960; display: grid; font-size: 12px; font-weight: 600; gap: 6px; }
+.warehouse-admin-form input, .warehouse-admin-form select, .warehouse-admin-form textarea { background: #fff; border: 1px solid #ddd6f3; border-radius: 6px; color: #211b2e; font: inherit; min-width: 0; padding: 9px 10px; }
+.warehouse-admin-form textarea { min-height: 76px; resize: vertical; }
+.warehouse-admin-form button { justify-self: start; }
+.warehouse-address-field { grid-column: 1 / -1; }
 @media (max-width: 920px) {
   .shipment-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shipment-detail-grid { grid-template-columns: 1fr; }
+  .warehouse-admin-controls { grid-template-columns: 1fr; }
   .shipment-detail-wide { grid-column: auto; }
 }
 @media (max-width: 560px) {
   .shipment-filter-form { grid-template-columns: 1fr; }
   .shipment-filter-form button { width: 100%; }
+  .warehouse-admin-row { align-items: start; grid-template-columns: 1fr; }
+  .warehouse-admin-form button { justify-self: stretch; }
+  .warehouse-admin-form button { width: 100%; }
   .shipment-pagination { align-items: flex-start; flex-direction: column; }
   .shipment-pagination > div { width: 100%; }
   .admin-product-panel { padding: 16px; }

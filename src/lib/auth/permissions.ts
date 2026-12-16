@@ -19,6 +19,9 @@ export const permissionNames = [
   "shipments.manage",
   "shipments.address.read",
   "delivery_partners.manage",
+  "warehousing.read",
+  "warehousing.manage",
+  "warehousing.pricing.manage",
   "categories.manage",
   "audit.read",
 ] as const;
