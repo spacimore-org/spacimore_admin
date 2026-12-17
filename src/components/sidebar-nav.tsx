@@ -53,6 +53,8 @@ const itemsByArea: Record<DashboardArea, NavItem[]> = {
   overview: [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell, group: "Workspace" },
+    { href: "/dashboard/ecommerce-management", label: "Ecommerce Management", icon: ShoppingBag, group: "Commerce" },
+    { href: "/dashboard/artisan-management", label: "Artisan Management", icon: Hammer, group: "Commerce" },
     { href: "/dashboard/marketplace", label: "Marketplace", icon: Store, group: "Services" },
     { href: "/dashboard/services/accommodation", label: "Accommodation", icon: Building2, group: "Hospitality & Experiences" },
     { href: "/dashboard/services/food", label: "Food", icon: Package, group: "Hospitality & Experiences" },
@@ -63,8 +65,6 @@ const itemsByArea: Record<DashboardArea, NavItem[]> = {
     { href: "/dashboard/services/banner-ad", label: "Banner Ad", icon: Megaphone, group: "Marketing & Growth" },
     { href: "/dashboard/services/ads-management", label: "Ads Management", icon: BarChart3, group: "Marketing & Growth" },
     { href: "/dashboard/agent-management", label: "Agent Management", icon: UserRoundCog, group: "Marketing & Growth" },
-    { href: "/dashboard/ecommerce-management", label: "Ecommerce Management", icon: ShoppingBag, group: "Commerce" },
-    { href: "/dashboard/artisan-management", label: "Artisan Management", icon: Hammer, group: "Commerce" },
     { href: "/dashboard/storage-space-management", label: "Storage Space Management", icon: Warehouse, group: "Hospitality & Experiences" },
     { href: "/dashboard/spacekoin-management", label: "SpaceKoin Management", icon: Coins, group: "Platform" },
     { href: "/dashboard/communications-apps", label: "Communications & Apps", icon: MessagesSquare, group: "Platform" },
