@@ -7,6 +7,7 @@ import {
   createWarehouseHubAction,
   receiveMerchantInboundAction,
   receiveMerchantStockTransferAction,
+  reviewMerchantSubscriptionAction,
   updateInboundProcessingPricingAction,
   updateMerchantFulfilmentAction,
   updateMerchantInboundItemAction,
@@ -39,6 +40,7 @@ const successMessages: Record<string, string> = {
   "transfer-created": "Stock transfer created.",
   "transfer-received": "Stock transfer marked received.",
   "pricing-updated": "Inbound processing rate updated.",
+  "subscription-reviewed": "Merchant subscription review updated.",
 };
 
 const errorMessages: Record<string, string> = {
@@ -60,7 +62,12 @@ export default async function MerchantWarehousingPage({
   const canManage = await hasPermission("warehousing.manage");
   const canManagePricing = await hasPermission("warehousing.pricing.manage");
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_list_merchant_warehousing");
+  const [{ data, error }, reviewResult] = await Promise.all([
+    supabase.rpc("admin_list_merchant_warehousing"),
+    canManage
+      ? supabase.rpc("admin_list_merchant_subscription_reviews")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
 
   if (error) console.error("Unable to load merchant warehouse operations.", error);
   const result = typeof data === "object" && data !== null && !Array.isArray(data)
@@ -89,6 +96,84 @@ export default async function MerchantWarehousingPage({
         <section className="panel"><p className="collection-message" role="alert">Warehouse operations could not be loaded.</p></section>
       ) : (
         <>
+          {canManage ? (
+            <section aria-labelledby="merchant-subscription-reviews" className="panel warehouse-operations-panel">
+              <div className="panel-heading">
+                <h2 id="merchant-subscription-reviews">Merchant subscription approvals</h2>
+                <p>Review paid requests. Rejected requests are marked for a full refund.</p>
+              </div>
+              {reviewResult.error ? (
+                <p className="collection-message" role="alert">Subscription reviews could not be loaded. Apply the merchant approval migration first.</p>
+              ) : (
+                <div className="warehouse-admin-list">
+                  {rows(reviewResult.data).map((review) => {
+                    const isUpgrade = review.requested_plan_status === "requested";
+                    const status = isUpgrade ? "upgrade_requested" : rowText(review, "approval_status");
+                    return (
+                      <article className="warehouse-admin-row" key={rowText(review, "id")}>
+                        <div>
+                          <strong>{rowText(review, "vendor_name")} · {isUpgrade ? `${rowText(review, "plan_key")} → ${rowText(review, "requested_plan_key")}` : rowText(review, "plan_key")}</strong>
+                          <span>{label(status)} · {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(review.amount_kobo) / 100)}</span>
+                        </div>
+                        <small>Paid {rowText(review, "last_payment_at")} · Vendor {rowText(review, "vendor_id")}</small>
+                        {status === "in_progress" && review.can_renew !== true ? (
+                          <small role="status">No reusable card authorization was received; this request cannot be activated for automatic renewal.</small>
+                        ) : null}
+                        {status === "refund_pending" ? (
+                          <span className="user-status user-status-pending">Full refund pending</span>
+                        ) : status === "upgrade_requested" ? (
+                          <div className="warehouse-admin-controls">
+                            <form action={reviewMerchantSubscriptionAction}>
+                              <input name="subscriptionId" type="hidden" value={rowText(review, "id")} />
+                              <input name="reviewAction" type="hidden" value="approve_upgrade" />
+                              <button className="btn-primary" type="submit">Approve upgrade</button>
+                            </form>
+                            <form action={reviewMerchantSubscriptionAction}>
+                              <input name="subscriptionId" type="hidden" value={rowText(review, "id")} />
+                              <input name="reviewAction" type="hidden" value="reject_upgrade" />
+                              <button type="submit">Decline upgrade</button>
+                            </form>
+                          </div>
+                        ) : (
+                          <div className="warehouse-admin-controls">
+                            {status === "order_received" ? (
+                              <form action={reviewMerchantSubscriptionAction}>
+                                <input name="subscriptionId" type="hidden" value={rowText(review, "id")} />
+                                <input name="reviewAction" type="hidden" value="start" />
+                                <button className="btn-primary" type="submit">Start review</button>
+                              </form>
+                            ) : null}
+                            {status === "in_progress" && review.can_renew === true ? (
+                              <>
+                                <form action={reviewMerchantSubscriptionAction}>
+                                  <input name="subscriptionId" type="hidden" value={rowText(review, "id")} />
+                                  <input name="reviewAction" type="hidden" value="activate" />
+                                  <button className="btn-primary" type="submit">Approve and activate</button>
+                                </form>
+                                <form action={reviewMerchantSubscriptionAction}>
+                                  <input name="subscriptionId" type="hidden" value={rowText(review, "id")} />
+                                  <input name="reviewAction" type="hidden" value="reject" />
+                                  <button type="submit">Reject and refund</button>
+                                </form>
+                              </>
+                            ) : null}
+                            {status === "order_received" ? (
+                              <form action={reviewMerchantSubscriptionAction}>
+                                <input name="subscriptionId" type="hidden" value={rowText(review, "id")} />
+                                <input name="reviewAction" type="hidden" value="reject" />
+                                <button type="submit">Reject and refund</button>
+                              </form>
+                            ) : null}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                  {!rows(reviewResult.data).length ? <p className="collection-message">No subscriptions are waiting for review.</p> : null}
+                </div>
+              )}
+            </section>
+          ) : null}
           <section className="panel warehouse-operations-panel">
             <div className="panel-heading">
               <h2>Warehouse hubs</h2>

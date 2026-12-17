@@ -66,6 +66,25 @@ export async function createWarehouseHubAction(formData: FormData): Promise<void
   redirect(`${pagePath}?success=hub-created`);
 }
 
+export async function reviewMerchantSubscriptionAction(formData: FormData): Promise<void> {
+  await requirePermission("warehousing.manage");
+  const subscriptionId = readFormString(formData, "subscriptionId");
+  const action = readFormString(formData, "reviewAction");
+  if (!uuidPattern.test(subscriptionId) || !["start", "activate", "reject", "approve_upgrade", "reject_upgrade"].includes(action)) {
+    redirect(`${pagePath}?error=invalid-details`);
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_review_merchant_subscription", {
+    p_id: subscriptionId,
+    p_action: action,
+  });
+  if (error) failWarehouseAction(error, "review a merchant subscription");
+
+  revalidatePath(pagePath);
+  redirect(`${pagePath}?success=subscription-reviewed`);
+}
+
 export async function receiveMerchantInboundAction(formData: FormData): Promise<void> {
   await requirePermission("warehousing.manage");
   const inboundId = readFormString(formData, "inboundId");
