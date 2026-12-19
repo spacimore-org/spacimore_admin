@@ -44,6 +44,7 @@ const coreItems: SearchItem[] = [
   { id: "official-store", type: "Page", label: "Official Store", detail: "Platform-owned products", href: "/dashboard/products/platform", permission: "products.read" },
   { id: "categories", type: "Page", label: "Categories", detail: "Marketplace catalog categories", href: "/dashboard/categories", permission: "categories.manage" },
   { id: "shipments", type: "Page", label: "Shipments", detail: "Marketplace fulfillment", href: "/dashboard/shipments", permission: "shipments.read" },
+  { id: "merchant-studio", type: "Page", label: "Merchant Studio", detail: "Storage marketplace operations", href: "/dashboard/merchant-studio", permission: "warehousing.read" },
   { id: "fulfillment", type: "Page", label: "Fulfillment", detail: "Order fulfillment queue", href: "/dashboard/fulfillment", permission: "orders.read" },
   { id: "finance", type: "Page", label: "Revenue & Finance", detail: "Marketplace finance", href: "/dashboard/finance", permission: "finance.read" },
   { id: "audit", type: "Page", label: "Reports & Audit Log", detail: "Reports and audit activity", href: "/dashboard/audit", permission: "audit.read" },
