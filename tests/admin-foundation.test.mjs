@@ -20,10 +20,11 @@ test("migrations restrict decisions and the audit log to admins", () => {
   assert.doesNotMatch(approvals, /grant update/i);
 });
 
-test("permissions use a central permission-name list and the database RPC", () => {
+test("permissions use a central permission-name list and the bulk database RPC", () => {
   const source = read("src/lib/auth/permissions.ts");
   assert.match(source, /export const permissionNames = \[/);
   assert.match(source, /"audit\.read"/);
-  assert.match(source, /supabase\.rpc\("admin_has_permission"/);
+  assert.match(source, /supabase\.rpc\("admin_get_permissions"\)/);
+  assert.match(source, /parsePermissionList\(data, permissionNames\)/);
   assert.doesNotMatch(source, /adminRoles|getAdminRole|\bcan\(/);
 });

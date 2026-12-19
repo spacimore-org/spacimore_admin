@@ -19,6 +19,7 @@ import {
   PackageCheck,
   Settings,
   ScrollText,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Tags,
@@ -32,6 +33,7 @@ import type { Permission } from "@/lib/auth/permissions";
 import {
   dashboardAreaNames,
   dashboardHomeHrefs,
+  managementAreaPermissions,
   managementDashboards,
   type DashboardArea,
 } from "@/lib/management-dashboards";
@@ -53,25 +55,26 @@ const itemsByArea: Record<DashboardArea, NavItem[]> = {
   overview: [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell, group: "Workspace" },
-    { href: "/dashboard/ecommerce-management", label: "Ecommerce Management", icon: ShoppingBag, group: "Commerce" },
-    { href: "/dashboard/artisan-management", label: "Artisan Management", icon: Hammer, group: "Commerce" },
+    { href: "/dashboard/ecommerce-management", label: "Ecommerce Management", icon: ShoppingBag, group: "Commerce", permission: "dashboard.ecommerce.read" },
+    { href: "/dashboard/artisan-management", label: "Artisan Management", icon: Hammer, group: "Commerce", permission: "dashboard.artisans.read" },
     { href: "/dashboard/marketplace", label: "Marketplace", icon: Store, group: "Services" },
-    { href: "/dashboard/services/accommodation", label: "Accommodation", icon: Building2, group: "Hospitality & Experiences" },
-    { href: "/dashboard/services/food", label: "Food", icon: Package, group: "Hospitality & Experiences" },
-    { href: "/dashboard/services/events", label: "Events", icon: ClipboardList, group: "Hospitality & Experiences" },
-    { href: "/dashboard/services/free-giveaways", label: "Free Giveaways", icon: Gift, group: "Community" },
-    { href: "/dashboard/services/community-networking", label: "Community Networking", icon: UsersRound, group: "Community" },
-    { href: "/dashboard/rewards-management", label: "Rewards Management", icon: BadgeCheck, group: "Community" },
-    { href: "/dashboard/services/banner-ad", label: "Banner Ad", icon: Megaphone, group: "Marketing & Growth" },
-    { href: "/dashboard/services/ads-management", label: "Ads Management", icon: BarChart3, group: "Marketing & Growth" },
-    { href: "/dashboard/agent-management", label: "Agent Management", icon: UserRoundCog, group: "Marketing & Growth" },
-    { href: "/dashboard/storage-space-management", label: "Storage Space Management", icon: Warehouse, group: "Hospitality & Experiences" },
-    { href: "/dashboard/spacekoin-management", label: "SpaceKoin Management", icon: Coins, group: "Platform" },
-    { href: "/dashboard/communications-apps", label: "Communications & Apps", icon: MessagesSquare, group: "Platform" },
-    { href: "/dashboard/business-system-management", label: "Business & System Management", icon: Settings, group: "Platform" },
+    { href: "/dashboard/services/accommodation", label: "Accommodation", icon: Building2, group: "Hospitality & Experiences", permission: "services.read" },
+    { href: "/dashboard/services/food", label: "Food", icon: Package, group: "Hospitality & Experiences", permission: "services.read" },
+    { href: "/dashboard/services/events", label: "Events", icon: ClipboardList, group: "Hospitality & Experiences", permission: "services.read" },
+    { href: "/dashboard/services/free-giveaways", label: "Free Giveaways", icon: Gift, group: "Community", permission: "services.read" },
+    { href: "/dashboard/services/community-networking", label: "Community Networking", icon: UsersRound, group: "Community", permission: "services.read" },
+    { href: "/dashboard/rewards-management", label: "Rewards Management", icon: BadgeCheck, group: "Community", permission: "dashboard.rewards.read" },
+    { href: "/dashboard/services/banner-ad", label: "Banner Ad", icon: Megaphone, group: "Marketing & Growth", permission: "services.read" },
+    { href: "/dashboard/services/ads-management", label: "Ads Management", icon: BarChart3, group: "Marketing & Growth", permission: "services.read" },
+    { href: "/dashboard/agent-management", label: "Agent Management", icon: UserRoundCog, group: "Marketing & Growth", permission: "dashboard.agents.read" },
+    { href: "/dashboard/storage-space-management", label: "Storage Space Management", icon: Warehouse, group: "Hospitality & Experiences", permission: "dashboard.storage.read" },
+    { href: "/dashboard/spacekoin-management", label: "SpaceKoin Management", icon: Coins, group: "Platform", permission: "dashboard.spacekoin.read" },
+    { href: "/dashboard/communications-apps", label: "Communications & Apps", icon: MessagesSquare, group: "Platform", permission: "dashboard.communications.read" },
+    { href: "/dashboard/business-system-management", label: "Business & System Management", icon: Settings, group: "Platform", permission: "dashboard.business.read" },
     { href: "/dashboard/finance", label: "Revenue & Finance", icon: Wallet, group: "Platform", permission: "finance.read" },
     { href: "/dashboard/audit", label: "Reports & Audit Log", icon: ScrollText, group: "Platform", permission: "audit.read" },
-    { href: "/dashboard/system-settings", label: "System Settings", icon: Settings, group: "Platform" },
+    { href: "/dashboard/system-settings", label: "System Settings", icon: Settings, group: "Platform", permission: "dashboard.system_settings.read" },
+    { href: "/dashboard/staff", label: "Staff & Access", icon: ShieldCheck, group: "Platform", permission: "staff.read" },
   ],
   ecommerce: managementDashboards.ecommerce.sections.map(({ href, label, icon }) => ({
     href,
@@ -171,6 +174,10 @@ export function SidebarNav({
 }) {
   const pathname = usePathname();
   const visibleItems = itemsByArea[area].filter((item) => {
+    if (area in managementAreaPermissions) {
+      const permission = managementAreaPermissions[area as keyof typeof managementAreaPermissions];
+      if (!allowedPermissions.includes(permission)) return false;
+    }
     if (!item.permission) return true;
     return allowedPermissions.includes(item.permission);
   });

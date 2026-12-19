@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { ServiceDashboard, serviceDashboards } from "@/components/service-dashboard";
-import { requireAdmin } from "@/lib/auth/require-admin";
+import { requirePermission } from "@/lib/auth/permissions";
 
 export function generateStaticParams() {
   return Object.keys(serviceDashboards).map((service) => ({ service }));
@@ -11,7 +11,7 @@ export default async function ServicePage({
 }: {
   params: Promise<{ service: string }>;
 }) {
-  await requireAdmin();
+  await requirePermission("services.read");
   const { service } = await params;
   const config = serviceDashboards[service];
   if (!config) notFound();

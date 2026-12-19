@@ -20,7 +20,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
-import { dashboardAreaNames, dashboardHomeHrefs, managementDashboards } from "@/lib/management-dashboards";
+import {
+  dashboardAreaNames,
+  dashboardHomeHrefs,
+  managementAreaPermissions,
+  managementDashboards,
+} from "@/lib/management-dashboards";
 import { SidebarNav, type DashboardArea } from "@/components/sidebar-nav";
 import { DashboardSearchProvider, DashboardSearchTrigger } from "@/components/dashboard-search";
 import {
@@ -49,6 +54,7 @@ const overviewQuickActions: QuickAction[] = [
   { label: "Open Marketplace", href: "/dashboard/marketplace", icon: Store },
   { label: "Open Revenue & Finance", href: "/dashboard/finance", permission: "finance.read", icon: Wallet },
   { label: "Open Reports & Audit Log", href: "/dashboard/audit", permission: "audit.read", icon: ScrollText },
+  { label: "Manage staff & access", href: "/dashboard/staff", permission: "staff.read", icon: UserRound },
 ];
 
 export function ProfileAvatar({
@@ -135,6 +141,7 @@ export function MobileNavigation({
         label,
         href,
         icon,
+        permission: managementAreaPermissions[area],
       }));
   const availableQuickActions = areaQuickActions.filter(({ permission }) =>
     !permission || allowedPermissions.includes(permission),

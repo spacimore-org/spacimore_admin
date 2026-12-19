@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, LoaderCircle, Search, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Permission } from "@/lib/auth/permissions";
-import { managementDashboards } from "@/lib/management-dashboards";
+import { managementAreaPermissions, managementDashboards, type ManagementArea } from "@/lib/management-dashboards";
 
 type SearchItem = {
   id: string;
@@ -48,14 +48,15 @@ const coreItems: SearchItem[] = [
   { id: "finance", type: "Page", label: "Revenue & Finance", detail: "Marketplace finance", href: "/dashboard/finance", permission: "finance.read" },
   { id: "audit", type: "Page", label: "Reports & Audit Log", detail: "Reports and audit activity", href: "/dashboard/audit", permission: "audit.read" },
   { id: "notifications", type: "Page", label: "Notifications", detail: "Admin notifications", href: "/dashboard/notifications" },
-  { id: "system-settings", type: "Page", label: "System Settings", detail: "Web and mobile app settings", href: "/dashboard/system-settings" },
-  { id: "accommodation", type: "Page", label: "Accommodation", detail: "Accommodation workspace", href: "/dashboard/services/accommodation" },
-  { id: "food", type: "Page", label: "Food", detail: "Food workspace", href: "/dashboard/services/food" },
-  { id: "events", type: "Page", label: "Events", detail: "Events workspace", href: "/dashboard/services/events" },
-  { id: "free-giveaways", type: "Page", label: "Free Giveaways", detail: "Giveaways workspace", href: "/dashboard/services/free-giveaways" },
-  { id: "community-networking", type: "Page", label: "Community Networking", detail: "Community workspace", href: "/dashboard/services/community-networking" },
-  { id: "banner-ads", type: "Page", label: "Banner Ad", detail: "Banner ads workspace", href: "/dashboard/services/banner-ad" },
-  { id: "ads-management", type: "Page", label: "Ads Management", detail: "Advertising workspace", href: "/dashboard/services/ads-management" },
+  { id: "system-settings", type: "Page", label: "System Settings", detail: "Web and mobile app settings", href: "/dashboard/system-settings", permission: "dashboard.system_settings.read" },
+  { id: "staff", type: "Page", label: "Staff & Access", detail: "Manage staff accounts and roles", href: "/dashboard/staff", permission: "staff.read" },
+  { id: "accommodation", type: "Page", label: "Accommodation", detail: "Accommodation workspace", href: "/dashboard/services/accommodation", permission: "services.read" },
+  { id: "food", type: "Page", label: "Food", detail: "Food workspace", href: "/dashboard/services/food", permission: "services.read" },
+  { id: "events", type: "Page", label: "Events", detail: "Events workspace", href: "/dashboard/services/events", permission: "services.read" },
+  { id: "free-giveaways", type: "Page", label: "Free Giveaways", detail: "Giveaways workspace", href: "/dashboard/services/free-giveaways", permission: "services.read" },
+  { id: "community-networking", type: "Page", label: "Community Networking", detail: "Community workspace", href: "/dashboard/services/community-networking", permission: "services.read" },
+  { id: "banner-ads", type: "Page", label: "Banner Ad", detail: "Banner ads workspace", href: "/dashboard/services/banner-ad", permission: "services.read" },
+  { id: "ads-management", type: "Page", label: "Ads Management", detail: "Advertising workspace", href: "/dashboard/services/ads-management", permission: "services.read" },
 ];
 
 function isSearchItem(value: unknown): value is SearchItem {
@@ -85,6 +86,7 @@ function getNavigationItems(allowedPermissions: readonly Permission[]) {
       label: index === 0 ? config.title : `${config.title} · ${section.label}`,
       detail: config.category,
       href: section.href,
+      permission: managementAreaPermissions[area as ManagementArea],
     })),
   );
   const items: SearchItem[] = [];

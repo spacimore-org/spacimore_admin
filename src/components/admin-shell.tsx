@@ -31,7 +31,7 @@ export function AdminShell({
         </Link>
         <SidebarNav allowedPermissions={allowedPermissions} area={area} />
         <div className="sidebar-bottom">
-          <p className="sidebar-label">Super Admin Setting</p>
+          <p className="sidebar-label">Admin account</p>
           <div className="sidebar-user">
             <span className="user-avatar">{email.slice(0, 1).toUpperCase() || "A"}</span>
             <span className="sidebar-user-copy">

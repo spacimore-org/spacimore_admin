@@ -1,9 +1,9 @@
 import { AdminShell } from "@/components/admin-shell";
-import { hasPermission, permissionNames } from "@/lib/auth/permissions";
+import { getGrantedPermissions, requirePermission } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { getUnreadAdminNotificationCount } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
-import type { DashboardArea } from "@/components/sidebar-nav";
+import { managementAreaPermissions, type DashboardArea } from "@/lib/management-dashboards";
 
 function httpAvatarUrl(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -22,18 +22,14 @@ export async function AdminDashboardLayout({
   children: React.ReactNode;
   area: DashboardArea;
 }) {
-  const user = await requireAdmin();
+  const user = area === "overview" || area === "marketplace"
+    ? await requireAdmin()
+    : await requirePermission(managementAreaPermissions[area]);
   const supabase = await createClient();
-  const permissionResults = await Promise.all(
-    permissionNames.map(async (permission) => ({
-      permission,
-      granted: await hasPermission(permission),
-    })),
-  );
-  const allowedPermissions = permissionResults
-    .filter(({ granted }) => granted)
-    .map(({ permission }) => permission);
-  const unreadNotifications = await getUnreadAdminNotificationCount(supabase, user.id);
+  const [allowedPermissions, unreadNotifications] = await Promise.all([
+    getGrantedPermissions(),
+    getUnreadAdminNotificationCount(supabase, user.id),
+  ]);
   const avatarUrl = httpAvatarUrl(user.user_metadata?.avatar_url ?? user.user_metadata?.picture);
 
   return (

@@ -33,6 +33,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import type { Permission } from "@/lib/auth/permissions";
 
 export type ManagementArea =
   | "ecommerce"
@@ -45,6 +46,18 @@ export type ManagementArea =
   | "business"
   | "system-settings";
 export type DashboardArea = "overview" | "marketplace" | ManagementArea;
+
+export const managementAreaPermissions: Record<ManagementArea, Permission> = {
+  ecommerce: "dashboard.ecommerce.read",
+  artisans: "dashboard.artisans.read",
+  storage: "dashboard.storage.read",
+  agents: "dashboard.agents.read",
+  spacekoin: "dashboard.spacekoin.read",
+  rewards: "dashboard.rewards.read",
+  communications: "dashboard.communications.read",
+  business: "dashboard.business.read",
+  "system-settings": "dashboard.system_settings.read",
+};
 
 export const dashboardAreaNames: Record<DashboardArea, string> = {
   overview: "Overview",

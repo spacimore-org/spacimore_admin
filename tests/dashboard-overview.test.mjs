@@ -4,23 +4,32 @@ import test from "node:test";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("overview loads live paid financial and operational metrics", () => {
+test("overview loads live paid financial and batched operational metrics", () => {
   const page = read("src/app/dashboard/(marketplace)/marketplace/page.tsx");
   const finance = read("src/lib/admin-finance.ts");
 
   assert.match(page, /getPaidFinancialTotals\(supabase\)/);
-  assert.match(page, /\.select\("id", \{ count: "exact", head: true \}\)/);
-  assert.match(page, /\.in\("payment_status", \["paid", "partially_refunded"\]\)/);
-  assert.match(page, /\.or\("status\.in\.\(pending,paid\),stock_conflict\.eq\.true"\)/);
-  assert.match(page, /\.eq\("verification_status", "pending"\)/);
-  assert.match(page, /\.eq\("status", "pending"\)/);
+  assert.match(page, /rpc\("admin_get_marketplace_dashboard_counts"\)/);
+  assert.match(page, /parseDashboardCounts\(dashboardCountsResult\.data\)/);
+  for (const count of [
+    "orderCount",
+    "paidOrderCount",
+    "pendingOrderCount",
+    "fulfillmentAttentionCount",
+    "stockConflictCount",
+    "vendorAppCount",
+    "customerCount",
+    "productCount",
+  ]) {
+    assert.ok(page.includes(`value.${count}`));
+  }
+  assert.doesNotMatch(page, /\.select\("id", \{ count: "exact", head: true \}\)/);
   assert.match(page, /Recent orders/);
   assert.match(page, /Recent vendor applications/);
   assert.match(page, /Operational alerts/);
   assert.match(finance, /admin_get_finance_overview/);
   assert.match(page, /partially_refunded/);
   assert.match(page, /canReadCustomers/);
-  assert.match(page, /\.eq\("account_role", "buyer"\)/);
 });
 
 test("overview applies server-side permissions and reports unavailable metrics honestly", () => {

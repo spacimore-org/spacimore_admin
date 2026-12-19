@@ -23,46 +23,50 @@ export default async function FulfillmentQueuePage() {
   await requirePermission("orders.read");
   const supabase = await createClient();
 
-  const { data: awaitingProcessing, count: awaitingCount, error: awaitingError } = await supabase
-    .from("orders")
-    .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
-    .eq("status", "paid")
-    .eq("payment_status", "paid")
-    .eq("stock_conflict", false)
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  const { data: processing, count: processingCount, error: processingError } = await supabase
-    .from("orders")
-    .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
-    .eq("status", "processing")
-    .eq("payment_status", "paid")
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  const { data: shipped, count: shippedCount, error: shippedError } = await supabase
-    .from("orders")
-    .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
-    .eq("status", "shipped")
-    .eq("payment_status", "paid")
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  const { data: delivered, count: deliveredCount, error: deliveredError } = await supabase
-    .from("orders")
-    .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
-    .eq("status", "delivered")
-    .eq("payment_status", "paid")
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  const { data: attention, count: attentionCount, error: attentionError } = await supabase
-    .from("orders")
-    .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
-    .or("status.in.(pending,cancelled,refunded),stock_conflict.eq.true")
-    .eq("payment_status", "paid")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [
+    { data: awaitingProcessing, count: awaitingCount, error: awaitingError },
+    { data: processing, count: processingCount, error: processingError },
+    { data: shipped, count: shippedCount, error: shippedError },
+    { data: delivered, count: deliveredCount, error: deliveredError },
+    { data: attention, count: attentionCount, error: attentionError },
+  ] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
+      .eq("status", "paid")
+      .eq("payment_status", "paid")
+      .eq("stock_conflict", false)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("orders")
+      .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
+      .eq("status", "processing")
+      .eq("payment_status", "paid")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("orders")
+      .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
+      .eq("status", "shipped")
+      .eq("payment_status", "paid")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("orders")
+      .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
+      .eq("status", "delivered")
+      .eq("payment_status", "paid")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("orders")
+      .select("id, buyer_id, status, total_kobo, currency, created_at, payment_status", { count: "exact" })
+      .or("status.in.(pending,cancelled,refunded),stock_conflict.eq.true")
+      .eq("payment_status", "paid")
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
 
   if (awaitingError) console.error("Error loading awaiting processing orders:", awaitingError);
   if (processingError) console.error("Error loading processing orders:", processingError);

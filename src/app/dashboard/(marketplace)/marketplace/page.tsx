@@ -33,6 +33,58 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
 }
 
+type DashboardCounts = {
+  orderCount: number;
+  paidOrderCount: number;
+  pendingOrderCount: number;
+  fulfillmentAttentionCount: number;
+  stockConflictCount: number;
+  vendorAppCount: number;
+  customerCount: number;
+  productCount: number;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readCount(value: unknown) {
+  const count = typeof value === "number" ? value : Number.NaN;
+  return Number.isSafeInteger(count) && count >= 0 ? count : null;
+}
+
+function parseDashboardCounts(value: unknown): DashboardCounts | null {
+  if (!isRecord(value)) return null;
+  const orderCount = readCount(value.orderCount);
+  const paidOrderCount = readCount(value.paidOrderCount);
+  const pendingOrderCount = readCount(value.pendingOrderCount);
+  const fulfillmentAttentionCount = readCount(value.fulfillmentAttentionCount);
+  const stockConflictCount = readCount(value.stockConflictCount);
+  const vendorAppCount = readCount(value.vendorAppCount);
+  const customerCount = readCount(value.customerCount);
+  const productCount = readCount(value.productCount);
+  if (
+    orderCount === null
+    || paidOrderCount === null
+    || pendingOrderCount === null
+    || fulfillmentAttentionCount === null
+    || stockConflictCount === null
+    || vendorAppCount === null
+    || customerCount === null
+    || productCount === null
+  ) return null;
+  return {
+    orderCount,
+    paidOrderCount,
+    pendingOrderCount,
+    fulfillmentAttentionCount,
+    stockConflictCount,
+    vendorAppCount,
+    customerCount,
+    productCount,
+  };
+}
+
 export default async function DashboardPage() {
   await requireAdmin();
   const [
@@ -56,14 +108,7 @@ export default async function DashboardPage() {
 
   const [
     financeResult,
-    ordersResult,
-    paidOrdersResult,
-    pendingOrdersResult,
-    fulfillmentAttentionResult,
-    stockConflictResult,
-    vendorAppsResult,
-    customersResult,
-    productsResult,
+    dashboardCountsResult,
     pendingProductsResult,
     recentOrdersResult,
     recentVendorAppsResult,
@@ -71,31 +116,7 @@ export default async function DashboardPage() {
     canReadFinance || canReadVendorEarnings
       ? getPaidFinancialTotals(supabase)
       : Promise.resolve({ totals: null, error: null }),
-    canReadOrders
-      ? supabase.from("orders").select("id", { count: "exact", head: true })
-      : Promise.resolve({ count: null, error: null }),
-    canReadOrders
-      ? supabase.from("orders").select("id", { count: "exact", head: true }).in("payment_status", ["paid", "partially_refunded"])
-      : Promise.resolve({ count: null, error: null }),
-    canReadOrders
-      ? supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending")
-      : Promise.resolve({ count: null, error: null }),
-    canReadOrders
-      ? supabase.from("orders").select("id", { count: "exact", head: true })
-        .eq("payment_status", "paid").or("status.in.(pending,paid),stock_conflict.eq.true")
-      : Promise.resolve({ count: null, error: null }),
-    canReadOrders
-      ? supabase.from("orders").select("id", { count: "exact", head: true }).eq("stock_conflict", true)
-      : Promise.resolve({ count: null, error: null }),
-    canReadVendors
-      ? supabase.from("vendor_profiles").select("user_id", { count: "exact", head: true }).eq("verification_status", "pending")
-      : Promise.resolve({ count: null, error: null }),
-    canReadCustomers
-      ? supabase.from("admin_user_directory").select("id", { count: "exact", head: true }).eq("account_role", "buyer")
-      : Promise.resolve({ count: null, error: null }),
-    canReadProducts
-      ? supabase.from("products").select("id", { count: "exact", head: true }).eq("status", "pending")
-      : Promise.resolve({ count: null, error: null }),
+    supabase.rpc("admin_get_marketplace_dashboard_counts"),
     canReadProducts
       ? supabase.from("products").select("id, name, created_at").eq("status", "pending")
         .order("created_at", { ascending: false }).limit(6)
@@ -115,32 +136,33 @@ export default async function DashboardPage() {
       : Promise.resolve({ data: null, error: null }),
   ]);
 
-  const countResults = [
-    ["orders", ordersResult],
-    ["paid orders", paidOrdersResult],
-    ["pending orders", pendingOrdersResult],
-    ["fulfillment attention", fulfillmentAttentionResult],
-    ["stock conflicts", stockConflictResult],
-    ["vendor applications", vendorAppsResult],
-    ["customer accounts", customersResult],
-    ["pending products", productsResult],
-  ] as const;
-  for (const [label, result] of countResults) {
-    if (result.error) console.error(`Unable to load ${label} count.`, result.error);
-  }
+  const dashboardCounts = dashboardCountsResult.error
+    ? null
+    : parseDashboardCounts(dashboardCountsResult.data);
+  const dashboardCountsError = dashboardCountsResult.error
+    ?? (dashboardCounts ? null : new Error("Marketplace dashboard counts returned an invalid result."));
+  if (dashboardCountsError) console.error("Unable to load marketplace dashboard counts.", dashboardCountsError);
   if (financeResult.error) console.error("Unable to load dashboard financial totals.", financeResult.error);
   if (recentOrdersResult.error) console.error("Unable to load recent orders.", recentOrdersResult.error);
   if (recentVendorAppsResult.error) console.error("Unable to load recent vendor applications.", recentVendorAppsResult.error);
   if (pendingProductsResult.error) console.error("Unable to load pending products for dashboard approvals.", pendingProductsResult.error);
 
-  const { count: orderCount, error: ordersError } = ordersResult;
-  const { count: paidOrderCount, error: paidOrdersError } = paidOrdersResult;
-  const { count: pendingOrderCount, error: pendingOrdersError } = pendingOrdersResult;
-  const { count: fulfillmentAttentionCount, error: fulfillmentAttentionError } = fulfillmentAttentionResult;
-  const { count: stockConflictCount, error: stockConflictError } = stockConflictResult;
-  const { count: vendorAppCount, error: vendorAppError } = vendorAppsResult;
-  const { count: customerCount, error: customersError } = customersResult;
-  const { count: productCount, error: productError } = productsResult;
+  const orderCount = dashboardCounts?.orderCount ?? null;
+  const paidOrderCount = dashboardCounts?.paidOrderCount ?? null;
+  const pendingOrderCount = dashboardCounts?.pendingOrderCount ?? null;
+  const fulfillmentAttentionCount = dashboardCounts?.fulfillmentAttentionCount ?? null;
+  const stockConflictCount = dashboardCounts?.stockConflictCount ?? null;
+  const vendorAppCount = dashboardCounts?.vendorAppCount ?? null;
+  const customerCount = dashboardCounts?.customerCount ?? null;
+  const productCount = dashboardCounts?.productCount ?? null;
+  const ordersError = dashboardCountsError;
+  const paidOrdersError = dashboardCountsError;
+  const pendingOrdersError = dashboardCountsError;
+  const fulfillmentAttentionError = dashboardCountsError;
+  const stockConflictError = dashboardCountsError;
+  const vendorAppError = dashboardCountsError;
+  const customersError = dashboardCountsError;
+  const productError = dashboardCountsError;
   const financialTotals = financeResult.totals;
   const recentOrders = recentOrdersResult.data ?? [];
   const recentVendorApps = recentVendorAppsResult.data ?? [];

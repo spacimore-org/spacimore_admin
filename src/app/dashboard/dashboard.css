@@ -2194,6 +2194,13 @@ a.business-module-card:hover {
 .shipment-history li small { color: #716b7d; font-size: 11px; }
 .shipment-partner-create { margin-bottom: 16px; }
 .shipment-partner-create .shipment-action-form > button { justify-self: start; }
+.staff-invite-form { align-items: end; grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr) auto; }
+.staff-row-actions, .staff-role-form { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.staff-role-form select { background: #fff; border: 1px solid #ddd6f3; border-radius: 6px; color: #211b2e; font: inherit; max-width: 180px; min-width: 0; padding: 8px; }
+.staff-status-active { background: #dcf7e6; color: #17653a; text-transform: capitalize; }
+.staff-status-suspended { background: #fde2e2; color: #a12727; text-transform: capitalize; }
+.staff-status-pending_invite { background: #fff4d6; color: #8a5a00; text-transform: capitalize; }
+.staff-role { text-transform: capitalize; }
 .collection-panel table input, .collection-panel table select, .collection-panel table textarea { font-size: 12px; max-width: 210px; width: 100%; }
 .warehouse-admin-list { display: grid; }
 .warehouse-operations-panel { margin-bottom: 16px; }
@@ -2211,12 +2218,14 @@ a.business-module-card:hover {
 .warehouse-address-field { grid-column: 1 / -1; }
 @media (max-width: 920px) {
   .shipment-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .staff-invite-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shipment-detail-grid { grid-template-columns: 1fr; }
   .warehouse-admin-controls { grid-template-columns: 1fr; }
   .shipment-detail-wide { grid-column: auto; }
 }
 @media (max-width: 560px) {
   .shipment-filter-form { grid-template-columns: 1fr; }
+  .staff-invite-form { grid-template-columns: 1fr; }
   .shipment-filter-form button { width: 100%; }
   .warehouse-admin-row { align-items: start; grid-template-columns: 1fr; }
   .warehouse-admin-form button { justify-self: stretch; }

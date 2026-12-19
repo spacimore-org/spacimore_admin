@@ -12,7 +12,15 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText;
 const authorization = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
-const { getActiveStaffRole, permissionGranted, staffRoles } = authorization;
+const { getActiveStaffRole, parsePermissionList, permissionGranted, staffRoles } = authorization;
+
+test("bulk permission results accept only known permission names", () => {
+  const allowed = ["orders.read", "products.read"];
+  assert.deepEqual(parsePermissionList(["orders.read", "products.read"], allowed), allowed);
+  assert.deepEqual(parsePermissionList(["orders.read", "orders.read"], allowed), ["orders.read"]);
+  assert.equal(parsePermissionList(["staff.manage"], allowed), null);
+  assert.equal(parsePermissionList(null, allowed), null);
+});
 
 test("active staff role RPC accepts each supported database role", async () => {
   assert.deepEqual(staffRoles, [
@@ -69,6 +77,7 @@ test("permission RPC grants only on successful boolean true", async (t) => {
 
 test("auth guards redirect unauthenticated users and use only authorization RPCs", () => {
   const permissions = read("src/lib/auth/permissions.ts");
+  const dashboardLayout = read("src/components/admin-dashboard-layout.tsx");
   const requireAdmin = read("src/lib/auth/require-admin.ts");
   const actions = read("src/app/actions.ts");
   const passwordPage = read("src/app/update-password/page.tsx");
@@ -78,7 +87,10 @@ test("auth guards redirect unauthenticated users and use only authorization RPCs
   assert.match(requireAdmin, /if \(!data\.user\) \{\s*redirect\("\/login"\)/);
   assert.match(requireAdmin, /rpc\("admin_get_current_staff_role"\)/);
   assert.match(requireAdmin, /if \(!role\) redirect\("\/access-denied"\)/);
-  assert.match(permissions, /rpc\("admin_has_permission", \{\s*p_permission: permission/);
+  assert.match(permissions, /rpc\("admin_get_permissions"\)/);
+  assert.match(permissions, /loadGrantedPermissions = cache\(/);
+  assert.match(dashboardLayout, /getGrantedPermissions\(\)/);
+  assert.doesNotMatch(dashboardLayout, /permissionNames\.map/);
 
   for (const source of [permissions, requireAdmin, actions, passwordPage]) {
     assert.doesNotMatch(source, /app_metadata\.(?:role|admin_role)/);

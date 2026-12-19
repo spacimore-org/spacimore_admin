@@ -8,7 +8,7 @@ test("operations staff can read orders but do not inherit unrelated admin permis
   const permissions = read("src/lib/auth/permissions.ts");
   assert.match(permissions, /"orders\.read"/);
   assert.match(permissions, /"users\.read"/);
-  assert.match(permissions, /admin_has_permission/);
+  assert.match(permissions, /rpc\("admin_get_permissions"\)/);
   assert.doesNotMatch(permissions, /adminRoles|getAdminRole|\bcan\(/);
   assert.match(read("src/lib/auth/require-admin.ts"), /admin_get_current_staff_role/);
 });
@@ -51,6 +51,6 @@ test("operations links are permission-filtered in the staff navigation", () => {
   assert.match(navigation, /group: "Operations"/);
   assert.match(navigation, /permission\?: Permission/);
   assert.match(navigation, /allowedPermissions\.includes\(item\.permission\)/);
-  assert.match(layout, /permissionNames\.map/);
-  assert.match(layout, /hasPermission\(permission\)/);
+  assert.match(layout, /getGrantedPermissions\(\)/);
+  assert.doesNotMatch(layout, /permissionNames\.map|hasPermission\(permission\)/);
 });

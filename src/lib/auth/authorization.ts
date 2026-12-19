@@ -11,6 +11,23 @@ export const staffRoles = [
 
 export type StaffRole = (typeof staffRoles)[number];
 
+export function parsePermissionList<T extends string>(
+  value: unknown,
+  allowedPermissions: readonly T[],
+): T[] | null {
+  if (!Array.isArray(value)) return null;
+
+  const permissions: T[] = [];
+  for (const candidate of value) {
+    const permission = typeof candidate === "string"
+      ? allowedPermissions.find((allowed) => allowed === candidate)
+      : undefined;
+    if (!permission) return null;
+    if (!permissions.includes(permission)) permissions.push(permission);
+  }
+  return permissions;
+}
+
 type RpcResult = {
   data: unknown;
   error: unknown;
