@@ -30,10 +30,13 @@ export default async function VendorsPage({
   const createVendorQuery = () => {
     let query = supabase
       .from("vendor_profiles")
-      .select("user_id, seller_type, legal_full_name, business_name, store_name, contact_email, verification_status, created_at")
+      .select("user_id, seller_type, legal_full_name, business_name, store_name, contact_email, verification_status, onboarding_status, created_at")
       .order("created_at", { ascending: false });
     if (store) query = query.neq("user_id", store.user_id);
-    if (activeFilter !== "all") query = query.eq("verification_status", activeFilter);
+    if (activeFilter !== "all") {
+      query = query.eq("verification_status", activeFilter);
+      if (activeFilter === "pending") query = query.eq("onboarding_status", "submitted");
+    }
     return query;
   };
   let vendors: Array<{
@@ -44,6 +47,7 @@ export default async function VendorsPage({
     store_name: string | null;
     contact_email: string;
     verification_status: string;
+    onboarding_status: string;
     created_at: string;
   }> | null = null;
   let error: unknown = storeError;
@@ -118,8 +122,8 @@ export default async function VendorsPage({
                   <td className="vendor-type">{vendor.seller_type}</td>
                   <td>{vendor.contact_email}</td>
                   <td>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(vendor.created_at))}</td>
-                  <td><span className={`user-status vendor-status-${vendor.verification_status}`}>{vendor.verification_status}</span></td>
-                  <td><Link className="overview-link" href={`/dashboard/vendors/${vendor.user_id}`}>Review <span aria-hidden="true">→</span></Link></td>
+                  <td><span className={`user-status vendor-status-${vendor.onboarding_status === "draft" ? "pending" : vendor.verification_status}`}>{vendor.onboarding_status === "draft" ? "draft" : vendor.onboarding_status === "changes_requested" ? "changes requested" : vendor.verification_status}</span></td>
+                  <td>{vendor.onboarding_status === "submitted" ? <Link className="overview-link" href={`/dashboard/vendors/${vendor.user_id}`}>Review <span aria-hidden="true">→</span></Link> : <span className="page-description">Not submitted</span>}</td>
                 </tr>
               )              ) : (
                 <tr><td className="collection-message" colSpan={6}>{search ? "No vendors match this search and status." : `No ${activeFilter === "all" ? "" : `${activeFilter} `}vendor applications.`}</td></tr>

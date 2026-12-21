@@ -64,7 +64,7 @@ export default async function VendorReviewPage({
           <h1>{vendor.business_name || vendor.store_name || vendor.legal_full_name}</h1>
           <p className="page-description">Review the submitted details and documents before making a decision.</p>
         </div>
-        <span className={`user-status vendor-status-${vendor.verification_status}`}>{vendor.verification_status}</span>
+        <span className={`user-status vendor-status-${vendor.verification_status}`}>{vendor.onboarding_status === "draft" ? "draft" : vendor.onboarding_status === "changes_requested" ? "changes requested" : vendor.verification_status}</span>
       </div>
       {(reviewed === "approved" || reviewed === "rejected") && <p className="vendor-review-notice" role="status">Vendor {reviewed}.</p>}
       <div className="vendor-review-grid">
@@ -82,9 +82,12 @@ export default async function VendorReviewPage({
             </ul>
           ) : <p className="page-description">No documents were submitted.</p>}
           <p className="vendor-document-note">Document links expire after five minutes.</p>
-          {canReview ? (
+          {canReview && vendor.onboarding_status === "submitted" ? (
             <VendorReviewForm status={vendor.verification_status} vendorId={vendor.user_id} />
           ) : null}
+          {vendor.onboarding_status !== "submitted" && (
+            <p className="page-description">This application is not ready for review yet.</p>
+          )}
         </section>
       </div>
     </div>

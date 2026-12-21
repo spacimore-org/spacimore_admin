@@ -131,6 +131,7 @@ export default async function DashboardPage() {
       ? supabase.from("vendor_profiles")
         .select("user_id, seller_type, store_name, business_name, legal_full_name, created_at")
         .eq("verification_status", "pending")
+        .eq("onboarding_status", "submitted")
         .order("created_at", { ascending: false })
         .limit(6)
       : Promise.resolve({ data: null, error: null }),

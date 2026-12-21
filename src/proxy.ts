@@ -1,5 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  isRecoverableAuthSessionError,
+  isSupabaseAuthCookieName,
+} from "@/lib/supabase/auth-session";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 export async function proxy(request: NextRequest) {
@@ -27,17 +31,32 @@ export async function proxy(request: NextRequest) {
     data: { user },
     error,
   } = await supabase.auth.getUser();
+  const invalidSession = isRecoverableAuthSessionError(error);
 
-  if (error && error.name !== "AuthSessionMissingError") {
+  if (
+    error &&
+    error.name !== "AuthSessionMissingError" &&
+    !invalidSession
+  ) {
     throw error;
   }
 
-  if (!user) {
+  if (!user || invalidSession) {
     const loginUrl = new URL("/login", request.url);
     const redirectResponse = NextResponse.redirect(loginUrl);
     response.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
     });
+
+    if (invalidSession) {
+      request.cookies
+        .getAll()
+        .filter(({ name }) => isSupabaseAuthCookieName(name))
+        .forEach(({ name }) => {
+          redirectResponse.cookies.set(name, "", { path: "/", maxAge: 0 });
+        });
+    }
+
     return redirectResponse;
   }
 
