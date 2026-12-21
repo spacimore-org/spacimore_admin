@@ -15,18 +15,8 @@ type ProductForReview = {
   stockQuantity: number;
   category: string | null;
   vendor: string | null;
-  colorOptions: string[];
-  sizeOptions: string[];
-  weightKg: number | null;
-  lengthCm: number | null;
-  widthCm: number | null;
-  heightCm: number | null;
   images: { url: string; position: number }[];
 };
-
-function formatProductOptions(options: string[]) {
-  return options.length ? options.join(", ") : "None provided";
-}
 
 export function ProductReviewForm({ product }: { product: ProductForReview }) {
   const [state, action, pending] = useActionState(reviewProductAction, initialState);
@@ -78,17 +68,6 @@ export function ProductReviewForm({ product }: { product: ProductForReview }) {
               <div><dt>Category</dt><dd>{product.category ?? "Uncategorised"}</dd></div>
               <div><dt>Price</dt><dd>{naira.format(product.priceKobo / 100)}</dd></div>
               <div><dt>Stock</dt><dd>{product.stockQuantity}</dd></div>
-              <div><dt>Colors</dt><dd>{formatProductOptions(product.colorOptions)}</dd></div>
-              <div><dt>Sizes</dt><dd>{formatProductOptions(product.sizeOptions)}</dd></div>
-              <div><dt>Unit weight</dt><dd>{product.weightKg === null ? "Not provided" : `${product.weightKg} kg`}</dd></div>
-              <div>
-                <dt>Package dimensions</dt>
-                <dd>
-                  {product.lengthCm === null || product.widthCm === null || product.heightCm === null
-                    ? "Not provided"
-                    : `${product.lengthCm} × ${product.widthCm} × ${product.heightCm} cm`}
-                </dd>
-              </div>
             </dl>
 
             <section className="product-review-description">

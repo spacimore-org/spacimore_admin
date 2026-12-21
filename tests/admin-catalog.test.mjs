@@ -26,8 +26,8 @@ test("pending vendor products expose full review details and vendor-visible reje
   const page = read("src/app/dashboard/(marketplace)/products/page.tsx");
   const form = read("src/components/product-review-form.tsx");
   assert.match(actions, /p_note: decision === "rejected" \? note : null/);
-  assert.match(page, /\.select\("id, name, description, price_kobo, stock_quantity, color_options, size_options/);
-  assert.match(page, /unit_weight_kg, unit_length_cm, unit_width_cm, unit_height_cm/);
+  assert.match(page, /categories!products_category_id_fkey\(name\)/);
+  assert.doesNotMatch(page, /color_options|unit_weight_kg|unit_length_cm/);
   assert.match(form, /\.showModal\(\)/);
   assert.match(form, /aria-labelledby=\{`product-review-title-\$\{product\.id\}`\}/);
   assert.match(form, /Rejection reason <span>\(required to reject; visible to the vendor\)<\/span>/);

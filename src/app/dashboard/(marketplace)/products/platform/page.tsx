@@ -77,7 +77,7 @@ export default async function PlatformProductsPage({
   if (!storeError && store) {
     let query = supabase
       .from("products")
-      .select("id, name, price_kobo, stock_quantity, status, created_at, categories(name), product_images(storage_path, position)")
+      .select("id, name, price_kobo, stock_quantity, status, created_at, categories!products_category_id_fkey(name), product_images(storage_path, position)")
       .eq("vendor_id", store.user_id)
       .order("created_at", { ascending: false })
       .limit(100);
