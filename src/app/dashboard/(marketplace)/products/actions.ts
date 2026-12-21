@@ -114,7 +114,7 @@ export async function reviewProductAction(
   const { error } = await supabase.rpc("review_product", {
     p_product_id: productId,
     p_decision: decision,
-    p_note: note || null,
+    p_note: decision === "rejected" ? note : null,
   });
 
   if (error) {

@@ -38,7 +38,7 @@ export default async function ProductsPage({
   const productResult = storeError ? null : await (async () => {
     let query = supabase
       .from("products")
-      .select("id, name, price_kobo, stock_quantity, status, created_at, categories(name), vendor_profiles(business_name, store_name, legal_full_name), product_images(storage_path, position)")
+      .select("id, name, description, price_kobo, stock_quantity, color_options, size_options, unit_weight_kg, unit_length_cm, unit_width_cm, unit_height_cm, status, created_at, categories(name), vendor_profiles(business_name, store_name, legal_full_name), product_images(storage_path, position)")
       .order("created_at", { ascending: false })
       .limit(100);
     if (store) query = query.neq("vendor_id", store.user_id);
@@ -107,7 +107,31 @@ export default async function ProductsPage({
                     <td><span className={`user-status product-status-${product.status}`}>{product.status}</span></td>
                     {showActions ? (
                       <td>
-                        {canReview && activeFilter === "pending" ? <ProductReviewForm productId={product.id} /> : null}
+                        {canReview && activeFilter === "pending" ? (
+                          <ProductReviewForm
+                            product={{
+                              id: product.id,
+                              name: product.name,
+                              description: product.description,
+                              priceKobo: Number(product.price_kobo),
+                              stockQuantity: product.stock_quantity,
+                              category: category?.name ?? null,
+                              vendor: vendor?.business_name || vendor?.store_name || vendor?.legal_full_name || null,
+                              colorOptions: product.color_options,
+                              sizeOptions: product.size_options,
+                              weightKg: product.unit_weight_kg === null ? null : Number(product.unit_weight_kg),
+                              lengthCm: product.unit_length_cm === null ? null : Number(product.unit_length_cm),
+                              widthCm: product.unit_width_cm === null ? null : Number(product.unit_width_cm),
+                              heightCm: product.unit_height_cm === null ? null : Number(product.unit_height_cm),
+                              images: [...(product.product_images ?? [])]
+                                .sort((a, b) => a.position - b.position)
+                                .map(({ storage_path, position }) => ({
+                                  url: supabase.storage.from("product-images").getPublicUrl(storage_path).data.publicUrl,
+                                  position,
+                                })),
+                            }}
+                          />
+                        ) : null}
                       </td>
                     ) : null}
                   </tr>

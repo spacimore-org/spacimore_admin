@@ -21,6 +21,20 @@ test("vendor review and SpaciMore product management use separate permission-gat
   assert.doesNotMatch(products + categories, /\.from\("products"\)\.(update|insert|delete)\(/);
 });
 
+test("pending vendor products expose full review details and vendor-visible rejection feedback", () => {
+  const actions = read("src/app/dashboard/(marketplace)/products/actions.ts");
+  const page = read("src/app/dashboard/(marketplace)/products/page.tsx");
+  const form = read("src/components/product-review-form.tsx");
+  assert.match(actions, /p_note: decision === "rejected" \? note : null/);
+  assert.match(page, /\.select\("id, name, description, price_kobo, stock_quantity, color_options, size_options/);
+  assert.match(page, /unit_weight_kg, unit_length_cm, unit_width_cm, unit_height_cm/);
+  assert.match(form, /\.showModal\(\)/);
+  assert.match(form, /aria-labelledby=\{`product-review-title-\$\{product\.id\}`\}/);
+  assert.match(form, /Rejection reason <span>\(required to reject; visible to the vendor\)<\/span>/);
+  assert.match(form, /name="note"/);
+  assert.match(form, /name="decision" type="submit" value="rejected"/);
+});
+
 test("vendor submissions stay approval-gated and platform products publish independently", () => {
   const marketplace = read("../spacimore_web/supabase/migrations/20261130100000_catalog_foundation.sql");
   const admin = read("supabase/migrations/20261130110000_admin_catalog.sql");
