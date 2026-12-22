@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { parsePermissionList } from "@/lib/auth/authorization";
+import { commissionPermissionsForRole, getActiveStaffRole, parsePermissionList } from "@/lib/auth/authorization";
 import { createClient } from "@/lib/supabase/server";
 
 export const permissionNames = [
@@ -16,6 +16,9 @@ export const permissionNames = [
   "orders.address.read",
   "finance.read",
   "vendor_earnings.read",
+  "commission_rules.read",
+  "commission_rules.manage",
+  "commission_reports.read",
   "shipments.read",
   "shipments.manage",
   "shipments.address.read",
@@ -43,7 +46,11 @@ export type Permission = (typeof permissionNames)[number];
 
 const loadGrantedPermissions = cache(async (): Promise<Permission[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_get_permissions");
+  const [permissionResult, role] = await Promise.all([
+    supabase.rpc("admin_get_permissions"),
+    getActiveStaffRole(async () => await supabase.rpc("admin_get_current_staff_role")),
+  ]);
+  const { data, error } = permissionResult;
   if (error) {
     console.error("Unable to load current staff permissions.", error);
     return [];
@@ -54,7 +61,8 @@ const loadGrantedPermissions = cache(async (): Promise<Permission[]> => {
     console.error("The staff-permission RPC returned an invalid result.", data);
     return [];
   }
-  return permissions;
+  const commissionPermissions = commissionPermissionsForRole(role);
+  return [...permissions, ...commissionPermissions.filter((permission) => !permissions.includes(permission))];
 });
 
 export async function getGrantedPermissions(): Promise<Permission[]> {

@@ -10,6 +10,20 @@ export const staffRoles = [
 ] as const;
 
 export type StaffRole = (typeof staffRoles)[number];
+export type CommissionPermission =
+  | "commission_rules.read"
+  | "commission_rules.manage"
+  | "commission_reports.read";
+
+export function commissionPermissionsForRole(role: StaffRole | null): CommissionPermission[] {
+  if (role === "super_admin") {
+    return ["commission_rules.read", "commission_rules.manage", "commission_reports.read"];
+  }
+  if (role === "finance") {
+    return ["commission_rules.read", "commission_reports.read"];
+  }
+  return [];
+}
 
 export function parsePermissionList<T extends string>(
   value: unknown,
