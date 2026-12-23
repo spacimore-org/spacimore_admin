@@ -1854,6 +1854,7 @@ a.business-module-card:hover {
 .vendor-documents { display: grid; gap: 8px; padding-left: 18px; }
 .vendor-document-note { color: #6b6785; font-size: 0.8rem; }
 .vendor-review-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.vendor-export-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .vendor-review-notice { background: #dcf7e6; border-radius: 8px; color: #17653a; padding: 10px 14px; }
 .btn-danger { background: #b42323; }
 
@@ -1958,6 +1959,95 @@ a.business-module-card:hover {
 .product-review-decision-form .vendor-note-label { margin-top: 0; }
 .product-review-decision-form .vendor-note-label span { color: #716b7d; font-weight: 400; }
 .product-review-decision-form .vendor-note { margin-top: 0; }
+
+.voucher-create-panel,
+.voucher-list-panel {
+  margin-bottom: 18px;
+  padding: 20px;
+}
+
+.voucher-create-form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 4px;
+}
+
+.voucher-create-form label {
+  color: #514960;
+  display: grid;
+  font-size: 12px;
+  font-weight: 650;
+  gap: 6px;
+}
+
+.voucher-create-form input,
+.voucher-create-form select {
+  background: #fff;
+  border: 1px solid #ddd6f3;
+  border-radius: 8px;
+  color: #211b2e;
+  font: inherit;
+  min-height: 42px;
+  padding: 9px 10px;
+  width: 100%;
+}
+
+.voucher-form-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  grid-column: 1 / -1;
+}
+
+.voucher-form-actions p {
+  margin: 0;
+}
+
+.voucher-table {
+  display: grid;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.voucher-row {
+  align-items: center;
+  border: 1px solid #e6e1ef;
+  border-radius: 9px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(150px, 1.2fr) repeat(3, minmax(100px, 1fr)) auto;
+  padding: 14px;
+}
+
+.voucher-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.voucher-row small,
+.voucher-row span {
+  color: #716b7d;
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .voucher-create-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .voucher-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .voucher-create-form,
+  .voucher-row {
+    grid-template-columns: 1fr;
+  }
+}
 .product-review-decision-form .admin-product-help { line-height: 1.45; }
 .product-review-decision-form .vendor-review-actions { margin-top: 4px; }
 

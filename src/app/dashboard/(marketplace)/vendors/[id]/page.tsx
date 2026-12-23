@@ -88,6 +88,14 @@ export default async function VendorReviewPage({
           {vendor.onboarding_status !== "submitted" && (
             <p className="page-description">This application is not ready for review yet.</p>
           )}
+          <div className="vendor-export-actions" aria-label="Download vendor information">
+            <a className="btn btn-secondary" href={`/dashboard/vendors/${vendor.user_id}/export?format=pdf`}>
+              Download vendor info (PDF)
+            </a>
+            <a className="btn btn-secondary" href={`/dashboard/vendors/${vendor.user_id}/export?format=doc`}>
+              Download vendor info (DOC)
+            </a>
+          </div>
         </section>
       </div>
     </div>
